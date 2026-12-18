@@ -17,10 +17,10 @@ struct UpdateSettings: View {
             Section("Software updates") {
                 Toggle(
                     "Check for updates daily",
-                    isOn: Binding(get: { updates.automatic }, set: updates.setAutomatic))
+                    isOn: Binding(get: { updates.automatic }, set: { updates.setAutomatic($0) }))
                 Toggle(
                     "Include beta releases",
-                    isOn: Binding(get: { updates.includesBetas }, set: updates.setIncludesBetas))
+                    isOn: Binding(get: { updates.includesBetas }, set: { updates.setIncludesBetas($0) }))
                 Text(
                     updates.includesBetas
                         ? "Betas include early changes. Keep a backup of important transcripts."
