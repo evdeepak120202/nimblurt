@@ -1,0 +1,174 @@
+import SwiftUI
+import XCTest
+
+@testable import Nimblurt
+
+@MainActor
+final class WorkspaceTests: XCTestCase {
+    /// Exercise the real SwiftUI layout with isolated storage. Set NIMBLURT_PREVIEWS
+    /// to a local directory to export reference images during UI development.
+    func testWorkspaceLayout() async throws {
+        _ = NSApplication.shared
+        let storage = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: storage) }
+        let library = Library(files: LocalFiles(directory: storage))
+        let session = DictationSession(library: library)
+        let service = OllamaService()
+        for page in Page.allCases {
+            let view = Workspace(page: .constant(page)).environment(library).environment(session).environment(
+                service
+            ).environment(LocalModels())
+            let controller = NSHostingController(rootView: view)
+            let host = controller.view
+            let bounds = NSRect(x: 0, y: 0, width: 1000, height: 680)
+            let window = NSWindow(
+                contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: .aqua)
+            window.contentView = host
+            host.frame = bounds
+            host.layoutSubtreeIfNeeded()
+            let minimum = controller.sizeThatFits(in: NSSize(width: 880, height: 610))
+            XCTAssertLessThanOrEqual(minimum.width, 880, page.rawValue)
+            XCTAssertLessThanOrEqual(minimum.height, 610, page.rawValue)
+            if let path = ProcessInfo.processInfo.environment["NIMBLURT_PREVIEWS"] {
+                try render(host, name: page.rawValue, directory: path)
+                if page == .dictation || page == .models {
+                    window.appearance = NSAppearance(named: .darkAqua)
+                    window.setContentSize(NSSize(width: 880, height: 610))
+                    host.layoutSubtreeIfNeeded()
+                    try render(host, name: page.rawValue + "-dark", directory: path)
+                }
+            }
+            window.contentView = nil
+        }
+    }
+
+    private func render(_ view: NSView, name: String, directory: String) throws {
+        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        try png.write(to: URL(filePath: directory).appending(path: name + ".png"))
+    }
+}
+
+extension WorkspaceTests {
+    func testProviderEditorLayout() throws {
+        _ = NSApplication.shared
+        let storage = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: storage) }
+        let library = Library(files: LocalFiles(directory: storage))
+        for kind in ProviderKind.allCases {
+            let view = ProviderEditor(profile: kind.preset(), isNew: false).environment(library)
+            let host = NSHostingView(rootView: view)
+            let bounds = NSRect(x: 0, y: 0, width: 530, height: 590)
+            let window = NSWindow(
+                contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: .aqua)
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            XCTAssertEqual(host.frame.size, bounds.size)
+            if let folder = ProcessInfo.processInfo.environment["NIMBLURT_PREVIEWS"], kind == .ollama {
+                try render(host, name: "Editor", directory: folder)
+            }
+            window.contentView = nil
+        }
+    }
+}
+
+extension WorkspaceTests {
+    func testNavigationSymbolsExist() {
+        for item in Page.allCases {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: item.symbol, accessibilityDescription: nil), item.rawValue)
+        }
+    }
+
+    func testCompactSetupAndCatalogs() async throws {
+        _ = NSApplication.shared
+        let storage = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: storage) }
+        let library = Library(files: LocalFiles(directory: storage))
+        let session = DictationSession(library: library)
+        let models = LocalModels(discover: { ["llama3.2:3b"] })
+        await models.refresh()
+        let service = OllamaService()
+        let layouts: [(String, AnyView)] = [
+            ("Permissions", AnyView(DictationView(page: .constant(.dictation), microphone: .notDetermined))),
+            ("Local", AnyView(ModelsView(tab: .local))),
+            ("Connections", AnyView(ModelsView(tab: .connections))),
+        ]
+        for (name, content) in layouts {
+            let view = content.environment(library).environment(session).environment(service).environment(
+                models
+            )
+            .tint(.accentInk).background(Color.paper)
+            let controller = NSHostingController(rootView: view)
+            let bounds = NSRect(x: 0, y: 0, width: 609, height: 547)
+            let window = NSWindow(
+                contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: .aqua)
+            window.contentView = controller.view
+            controller.view.frame = bounds
+            controller.view.layoutSubtreeIfNeeded()
+            let minimum = controller.sizeThatFits(in: bounds.size)
+            XCTAssertLessThanOrEqual(minimum.width, bounds.width, name)
+            XCTAssertLessThanOrEqual(minimum.height, bounds.height, name)
+            if let folder = ProcessInfo.processInfo.environment["NIMBLURT_PREVIEWS"] {
+                try render(controller.view, name: name, directory: folder)
+            }
+            window.contentView = nil
+        }
+    }
+}
+
+extension WorkspaceTests {
+    func testSetupSequenceIsResumable() {
+        var stage = SetupStage.welcome
+        for expected in SetupStage.steps {
+            XCTAssertEqual(stage.next, expected)
+            XCTAssertEqual(expected.previous, stage)
+            XCTAssertEqual(SetupStage(rawValue: expected.rawValue), expected)
+            stage = expected
+        }
+        XCTAssertEqual(stage.next, .complete)
+        XCTAssertEqual(SetupStage.complete.next, .complete)
+    }
+
+    func testSetupScreens() async throws {
+        _ = NSApplication.shared
+        let storage = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: storage) }
+        let library = Library(files: LocalFiles(directory: storage))
+        let session = DictationSession(library: library)
+        let initial = library.settings
+        let requested = UserDefaults.standard.bool(forKey: "insertionPermissionRequested")
+        for stage in [SetupStage.welcome] + SetupStage.steps {
+            let view = SetupView(stage: .constant(stage)).environment(library).environment(session)
+            let controller = NSHostingController(rootView: view)
+            let host = controller.view
+            let size = NSSize(width: 880, height: 610)
+            let window = NSWindow(
+                contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+                backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: .aqua)
+            window.contentView = host
+            host.frame = NSRect(origin: .zero, size: size)
+            host.layoutSubtreeIfNeeded()
+            let minimum = controller.sizeThatFits(in: size)
+            XCTAssertLessThanOrEqual(minimum.width, size.width, stage.rawValue)
+            XCTAssertLessThanOrEqual(minimum.height, size.height, stage.rawValue)
+            if let folder = ProcessInfo.processInfo.environment["NIMBLURT_PREVIEWS"] {
+                try render(host, name: "Setup-" + stage.rawValue, directory: folder)
+                window.setContentSize(NSSize(width: 1000, height: 680))
+                window.appearance = NSAppearance(named: .darkAqua)
+                host.layoutSubtreeIfNeeded()
+                try render(host, name: "Setup-" + stage.rawValue + "-dark", directory: folder)
+            }
+            window.contentView = nil
+        }
+        XCTAssertEqual(UserDefaults.standard.bool(forKey: "insertionPermissionRequested"), requested)
+        XCTAssertTrue(library.history.isEmpty)
+        XCTAssertEqual(library.settings, initial)
+        XCTAssertFalse(session.isBusy)
+    }
+}

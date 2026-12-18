@@ -1,0 +1,62 @@
+name: Report a bug
+description: Help us reproduce a problem in the Nimblurt beta on macOS.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Use a blank document and an invented sentence such as “Meet me on Friday.”
+        Leave out personal details, recordings, real transcripts, clipboard contents, keys, server addresses and logs.
+
+        If text went to the wrong app or data may have been exposed, follow the
+        [private reporting instructions](https://github.com/evdeepak120202/nimblurt/blob/main/SECURITY.md).
+  - type: input
+    id: versions
+    attributes:
+      label: Nimblurt and macOS versions
+      description: Include the app version or source revision and the macOS version, if known.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Installation or updates
+        - Setup, permissions or practice
+        - Microphone, shortcuts or recording
+        - Speech recognition, language or audio import
+        - Text cleanup, dictionary or snippets
+        - Insertion, clipboard or app rules
+        - Local models or provider connections
+        - History or export
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Give the shortest steps using sample text. For insertion issues, include the editor type, shortcut mode and whether it also happens in a blank note.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the recorder status or a short error message after removing private details.
+    validations:
+      required: true
+  - type: input
+    id: models
+    attributes:
+      label: Language and models, if relevant
+      description: Give the speech and cleanup providers. Use public model names only.
+      placeholder: English (India), Apple Speech, Ollama with Llama 3.2 3B
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I checked the title and report for private information and removed it.
+          required: true

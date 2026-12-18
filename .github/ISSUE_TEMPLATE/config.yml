@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security or privacy concern
+    url: https://github.com/evdeepak120202/nimblurt/blob/main/SECURITY.md
+    about: Read how to report a possible disclosure or vulnerability privately. Keep details out of public issues.
+  - name: Get help with setup and dictation
+    url: https://github.com/evdeepak120202/nimblurt/blob/main/README.md
+    about: Check permissions, troubleshoot insertion and connect a local model.

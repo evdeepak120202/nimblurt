@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Keep SHA-pinned workflow actions current.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # Review Swift package fixes as they ship, even without a published advisory.
+  # GitHub also handles security updates separately when enabled on the repo.
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "weekly"

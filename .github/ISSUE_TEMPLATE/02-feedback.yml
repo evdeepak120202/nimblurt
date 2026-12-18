@@ -1,0 +1,24 @@
+name: Suggest an improvement
+description: Share beta feedback or suggest a change to a dictation workflow.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This feedback is public.** Use fictional examples. Keep personal details, recordings, real transcripts,
+        clipboard contents, keys, server addresses and logs private.
+        For security or privacy concerns, see the [reporting instructions](https://github.com/evdeepak120202/nimblurt/blob/main/SECURITY.md).
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+      description: Describe one task and where the current workflow gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: What would make it easier?
+      description: Give a short example of how Nimblurt should behave. For model requests, mention whether you need it to work offline.
+    validations:
+      required: true
