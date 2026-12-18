@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>Nimblurt</title>
+    <sparkle:bundleIdentifier>app.nimblurt.mac</sparkle:bundleIdentifier>
+    <item>
+      <title>Nimblurt 0.3.0 Beta 1</title>
+      <link>https://github.com/evdeepak120202/nimblurt/releases/tag/v0.3.0-beta.1</link>
+      <description><![CDATA[<p>This is an early beta. Save important transcripts before updating.</p><p><a href="https://github.com/evdeepak120202/nimblurt/releases/tag/v0.3.0-beta.1">Read the release notes on GitHub</a></p>]]></description>
+      <pubDate>Fri, 18 Dec 2026 15:08:30 +0000</pubDate>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>0.3.0 Beta 1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/evdeepak120202/nimblurt/releases/download/v0.3.0-beta.1/Nimblurt-macOS.zip" length="4395922" type="application/octet-stream" sparkle:edSignature="5YZIl2TgfTPHupKFQ++fi3OaXJrVGnIrT/0rEXkD0cYrwEA6CZSeJd/rIHpYf2Jwzql21cMNOt5ZBKYXbtHMDw=="></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: bZw8hQG2twTLfRYrEcFoIHlJF+y7Z+etAPkmC21GfZgK+dE+wDAAKQW8Ljl+yF/yTeZDJIboLO+yvtrsYJmtBQ==
+length: 1493
+-->
