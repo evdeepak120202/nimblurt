@@ -22,6 +22,14 @@ A recording snapshots the current configuration. A switch of model during a reco
 
 Parse commands before editing. Only the recognizer’s transcript can request a Return or a snippet. Check cancellation before each network request and again before insertion. Keep the captured process and Accessibility element together to detect focus changes.
 
+## Update reminders
+
+The workspace starts Sparkle once after setup. Sparkle selects releases, checks the signed feed, enforces skip decisions and schedules checks. A routine background offer gets a temporary dismissal so the next check can discover a newer or withdrawn release even if the user never opens the menu. The menu and sidebar share the resulting reminder. Review runs a user-initiated Sparkle check to revalidate the offer. Critical releases and user-initiated checks use Sparkle’s standard dialog.
+
+The app stores the build, version and channel of a pending offer, the last successful check and reminder preferences. A fresh launch revalidates a saved offer before displaying it. Only an explicit opt-in requests Notification Center access. Signing failures never expire.
+
+Before publishing, exercise reminders in an isolated bundle with a separate test key and a signed local feed. Check an eligible beta, stable-only selection, a skipped build, a tampered feed, an offline response and a withdrawn offer. Start dictation while a check is pending and confirm the reminder appears only after insertion. Verify that reviewing an update requires confirmation and that relaunch clears the reminder.
+
 ## Insertion
 
 Capture the original process, window and strongest available focus identity before recording. Recheck them immediately before sending Paste. A field that disappears during processing must never fall back to a less specific window target. A custom editor can accept Paste without reporting character offsets. In that case, restore the clipboard after a delay and suppress Return.

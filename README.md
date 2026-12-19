@@ -20,7 +20,11 @@ Move **dist/Nimblurt.app** to Applications and open it from there. macOS may ask
 
 ### Updates
 
-Release builds check GitHub once a day after setup. Use **Nimblurt → Check for Updates…** for a manual check. In **Settings → Updates**, turn off daily checks or opt out of beta releases. Choosing stable keeps the current version until a newer stable build ships. The first release is beta only.
+When a new release is ready, an upward arrow appears beside the hare in the menu bar. Choose **Review Update** at the top of its menu or **Update available** above Settings in the sidebar. Both open the release notes and let you install, wait or skip that version. The indicators wait until dictation and model downloads finish.
+
+Release builds check GitHub about every four hours after setup. At launch Nimblurt also checks if the previous attempt was at least an hour ago or a saved reminder needs verification. To check manually, use **Nimblurt → Check for Updates…**.
+
+In **Settings → Updates**, you can disable automatic checks, opt out of betas or enable macOS notifications. Notifications are off by default and appear at most once per build while Nimblurt is in the background. Choosing stable keeps the current build until a newer stable release ships.
 
 Nimblurt verifies the signed feed and archive before extraction. You choose when to install. The updater waits for dictation and model downloads to finish before relaunching. Source builds stay on the revision you built. To update one, pull the changes and rebuild.
 

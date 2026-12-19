@@ -46,6 +46,35 @@ enum Artwork {
         image.size = NSSize(width: 19, height: 19)
         return image
     }()
+
+    /// The status item tints one template image. Cut out the arrow and its
+    /// surrounding gap so both stay visible on any menu bar background.
+    static let updateMark: NSImage = {
+        let image = NSImage(size: NSSize(width: 29, height: 19), flipped: false) { bounds in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            mark.draw(in: NSRect(origin: .zero, size: mark.size))
+            let badge = CGRect(x: bounds.maxX - 11, y: bounds.maxY - 11, width: 11, height: 11)
+            context.saveGState()
+            defer { context.restoreGState() }
+            context.setBlendMode(.clear)
+            context.fillEllipse(in: badge.insetBy(dx: -1, dy: -1))
+            context.setBlendMode(.normal)
+            context.setFillColor(gray: 0, alpha: 1)
+            context.fillEllipse(in: badge)
+            context.translateBy(x: badge.midX, y: badge.midY)
+            context.setBlendMode(.clear)
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.setLineWidth(1.5)
+            context.move(to: CGPoint(x: 0, y: -2.5))
+            context.addLine(to: CGPoint(x: 0, y: 2.5))
+            context.addLines(between: [CGPoint(x: -2.5, y: 0), CGPoint(x: 0, y: 2.5), CGPoint(x: 2.5, y: 0)])
+            context.strokePath()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
 }
 
 struct ActionStyle: ButtonStyle {

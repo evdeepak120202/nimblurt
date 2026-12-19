@@ -4,7 +4,7 @@ struct UpdateSettings: View {
     @Environment(Updates.self) private var updates
     @Environment(DictationSession.self) private var session
     @Environment(LocalModels.self) private var models
-    private let release = AppRelease.current
+    private var release: AppRelease { updates.release }
 
     var body: some View {
         Section("Nimblurt") {
@@ -15,28 +15,30 @@ struct UpdateSettings: View {
         }
         if release.supportsUpdates {
             Section("Software updates") {
-                Toggle(
-                    "Check for updates daily",
-                    isOn: Binding(get: { updates.automatic }, set: { updates.setAutomatic($0) }))
-                Toggle(
-                    "Include beta releases",
-                    isOn: Binding(get: { updates.includesBetas }, set: { updates.setIncludesBetas($0) }))
-                Text(
-                    updates.includesBetas
-                        ? "Betas include early changes. Keep a backup of important transcripts."
-                        : "You’ll stay on this build until a newer stable release is available."
-                )
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    if let date = updates.lastCheck {
-                        Text("Last checked \(date.formatted(date: .abbreviated, time: .shortened))")
-                    } else {
-                        Text("No checks yet")
-                    }
-                    Spacer()
-                    Button("Check for Updates…", action: updates.check)
-                        .disabled(!updates.canCheck || session.isBusy || models.downloading != nil)
+                updateStatus
+                Toggle(isOn: Binding(get: { updates.automatic }, set: { updates.setAutomatic($0) })) {
+                    Text("Check automatically")
+                    Text("Every four hours and at launch if the last check was over an hour ago.")
                 }
+                Toggle(isOn: Binding(get: { updates.includesBetas }, set: { updates.setIncludesBetas($0) })) {
+                    Text("Include beta releases")
+                    Text(
+                        updates.includesBetas
+                            ? "Betas include early changes. Keep a backup of important transcripts."
+                            : "You’ll stay on this build until a newer stable release is available.")
+                }
+                Toggle(
+                    isOn: Binding(
+                        get: { updates.notificationsEnabled },
+                        set: { updates.setNotificationsEnabled($0) })
+                ) {
+                    Text("Show macOS notifications")
+                    Text(
+                        updates.notificationDenied
+                            ? "Allow Nimblurt in System Settings → Notifications."
+                            : "Get one alert per update when Nimblurt is in the background.")
+                }
+                .disabled(!updates.automatic)
             }
             Section {
                 Text(
@@ -50,5 +52,33 @@ struct UpdateSettings: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var updateStatus: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                if let version = updates.availableVersion {
+                    Label("\(version) is available", systemImage: "arrow.up.circle.fill")
+                        .fontWeight(.semibold).foregroundStyle(Color.accentInk)
+                }
+                if updates.checkFailed {
+                    Label("Couldn’t check for updates", systemImage: "exclamationmark.triangle")
+                }
+                if let date = updates.lastCheck {
+                    Text("Last successful check \(date.formatted(date: .abbreviated, time: .shortened))")
+                        .foregroundStyle(.secondary)
+                } else if !updates.checkFailed && updates.availableVersion == nil {
+                    Text("No checks yet").foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Button(checkTitle, action: updates.check)
+                .disabled(!updates.canCheck || session.isBusy || models.downloading != nil)
+        }
+    }
+
+    private var checkTitle: String {
+        if updates.availableVersion != nil { return "Review Update…" }
+        return updates.checkFailed ? "Retry Check…" : "Check for Updates…"
     }
 }

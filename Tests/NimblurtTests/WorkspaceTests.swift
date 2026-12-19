@@ -17,7 +17,7 @@ final class WorkspaceTests: XCTestCase {
         for page in Page.allCases {
             let view = Workspace(page: .constant(page)).environment(library).environment(session).environment(
                 service
-            ).environment(LocalModels())
+            ).environment(LocalModels()).environment(Updates())
             let controller = NSHostingController(rootView: view)
             let host = controller.view
             let bounds = NSRect(x: 0, y: 0, width: 1000, height: 680)
@@ -170,5 +170,66 @@ extension WorkspaceTests {
         XCTAssertTrue(library.history.isEmpty)
         XCTAssertEqual(library.settings, initial)
         XCTAssertFalse(session.isBusy)
+    }
+}
+
+extension WorkspaceTests {
+    func testUpdateReminderInCompactWorkspace() throws {
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let storage = FileManager.default.temporaryDirectory.appending(path: suite)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: storage)
+        }
+        let library = Library(files: LocalFiles(directory: storage))
+        let session = DictationSession(library: library)
+        let release = AppRelease(info: [
+            "NimblurtRelease": true, "CFBundleShortVersionString": "0.3.0", "NimblurtBeta": 3,
+            "CFBundleVersion": "6",
+        ])
+        let updates = Updates(release: release, defaults: defaults)
+        updates.remember(UpdateOffer(build: "7", version: "0.3.0 Beta 4", channel: "beta"), later: true)
+        XCTAssertTrue(Artwork.updateMark.isTemplate)
+        XCTAssertNotNil(Artwork.updateMark.tiffRepresentation)
+
+        let layouts: [(String, AnyView, NSSize)] = [
+            (
+                "UpdateWorkspace", AnyView(Workspace(page: .constant(.dictation))),
+                NSSize(width: 880, height: 610)
+            ),
+            (
+                "UpdateSettings", AnyView(Form { UpdateSettings() }.formStyle(.grouped)),
+                NSSize(width: 600, height: 480)
+            ),
+            (
+                "UpdateRow",
+                AnyView(UpdateSidebarRow(version: "0.3.0 Beta 4", action: {}).background(Color.rail)),
+                NSSize(width: 174, height: 48)
+            ),
+        ]
+        for (name, layout, size) in layouts {
+            let view = layout.environment(library).environment(session).environment(OllamaService())
+                .environment(LocalModels()).environment(updates)
+            let controller = NSHostingController(rootView: view)
+            let bounds = NSRect(origin: .zero, size: size)
+            let window = NSWindow(
+                contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = controller.view
+            controller.view.frame = bounds
+            controller.view.layoutSubtreeIfNeeded()
+            let minimum = controller.sizeThatFits(in: size)
+            XCTAssertLessThanOrEqual(minimum.width, size.width, name)
+            XCTAssertLessThanOrEqual(minimum.height, size.height, name)
+            if let folder = ProcessInfo.processInfo.environment["NIMBLURT_PREVIEWS"] {
+                for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+                    window.appearance = NSAppearance(named: appearance)
+                    controller.view.layoutSubtreeIfNeeded()
+                    try render(controller.view, name: name + "-" + appearance.rawValue, directory: folder)
+                }
+            }
+            window.contentView = nil
+        }
     }
 }

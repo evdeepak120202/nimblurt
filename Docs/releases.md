@@ -43,7 +43,7 @@ Use an immutable prerelease. Set the tag from the reviewed version and verify th
 
 ```sh
 export TZ=UTC
-tag=v0.3.0-beta.2
+tag=v0.3.0-beta.3
 git tag -a "$tag" -m "Nimblurt $tag"
 git push origin "refs/tags/$tag"
 gh release create "$tag" dist/Nimblurt-macOS.zip dist/appcast.xml dist/SHA256SUMS \

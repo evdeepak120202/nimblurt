@@ -26,6 +26,8 @@ struct Workspace: View {
     @Binding var page: Page
     @Environment(Library.self) private var library
     @Environment(DictationSession.self) private var session
+    @Environment(LocalModels.self) private var models
+    @Environment(Updates.self) private var updates
 
     var body: some View {
         HStack(spacing: 0) {
@@ -61,7 +63,7 @@ struct Workspace: View {
                 Text("Nimblurt").font(.system(size: 22, weight: .bold, design: .rounded)).tracking(-0.65)
             }
             .overlay(alignment: .bottomLeading) {
-                if let beta = AppRelease.current.beta {
+                if let beta = updates.release.beta {
                     Text("Beta \(beta)").font(.caption.weight(.medium)).foregroundStyle(.secondary)
                         .offset(x: 39, y: 13)
                 }
@@ -69,6 +71,12 @@ struct Workspace: View {
             .padding(.leading, 10).padding(.bottom, 25)
             ForEach(Page.allCases, id: \.self) { item in
                 if item == .models { Divider().padding(.vertical, 11).padding(.horizontal, 9) }
+                if item == .settings, updates.release.supportsUpdates,
+                    let version = updates.availableVersion
+                {
+                    UpdateSidebarRow(version: version, action: updates.check)
+                        .disabled(!updates.canCheck || session.isBusy || models.downloading != nil)
+                }
                 Button {
                     page = item
                 } label: {
@@ -110,5 +118,33 @@ struct Workspace: View {
         }
         .padding(.horizontal, 14).padding(.top, 48).padding(.bottom, 15)
         .frame(width: 202).background(Color.rail)
+    }
+}
+
+struct UpdateSidebarRow: View {
+    let version: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 0) {
+                Image(systemName: "arrow.up.circle.fill").font(.system(size: 19)).frame(width: 21)
+                    .padding(.trailing, 9)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Update available").font(.system(size: 13, weight: .semibold))
+                    Text(version).font(.system(size: 12)).foregroundStyle(Color.muted)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+            }
+            .lineLimit(1)
+            .foregroundStyle(Color.accentInk)
+            .padding(.horizontal, 12).frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Update available, \(version)")
+        .accessibilityHint("Review the release notes and installation options")
+        .help("Review update to \(version)…")
     }
 }

@@ -33,6 +33,7 @@ struct NimblurtApp: App {
                 } else {
                     SetupView(stage: $stage)
                         .onAppear {
+                            updates.setInSetup(true)
                             page = .dictation
                             if !session.practicing { session.suspendShortcuts() }
                         }
@@ -70,6 +71,10 @@ struct NimblurtApp: App {
                 Button("Continue setup…") { show(.dictation) }
                 if session.practicing && session.isBusy { Button("Cancel practice") { session.cancel() } }
             } else {
+                if highlightedUpdate != nil {
+                    updateButton
+                    Divider()
+                }
                 Button("Open Nimblurt") { show(.dictation) }
                 if session.isBusy {
                     if session.isRecording { Button("Finish dictation") { session.finish() } }
@@ -84,7 +89,7 @@ struct NimblurtApp: App {
                     Button("Copy last transcript") { TextInsertion.copy(entry.text) }
                 }
                 Divider()
-                if AppRelease.current.supportsUpdates { updateButton }
+                if AppRelease.current.supportsUpdates && highlightedUpdate == nil { updateButton }
                 Button("Models…") { show(.models) }
                 Button("Settings…") { show(.settings) }
             }
@@ -97,19 +102,38 @@ struct NimblurtApp: App {
         } label: {
             if session.isBusy {
                 Image(systemName: session.isRecording ? "record.circle.fill" : "ellipsis.circle")
+                    .accessibilityLabel("Nimblurt, \(session.phase.rawValue)")
+            } else if let version = highlightedUpdate {
+                Image(nsImage: Artwork.updateMark)
+                    .accessibilityLabel("Nimblurt, update available, \(version)")
             } else {
                 Image(nsImage: Artwork.mark).accessibilityLabel("Nimblurt")
             }
         }
     }
 
+    private var readyForUpdates: Bool {
+        stage == .complete && !session.isBusy && localModels.downloading == nil
+    }
+
+    private var highlightedUpdate: String? {
+        guard AppRelease.current.supportsUpdates, readyForUpdates else { return nil }
+        return updates.availableVersion
+    }
+
     private var updateButton: some View {
-        Button("Check for Updates…", action: updates.check)
-            .disabled(
-                stage != .complete || !updates.canCheck || session.isBusy || localModels.downloading != nil)
+        Button(action: updates.check) {
+            if stage == .complete, let version = updates.availableVersion {
+                Label("Review Update to \(version)…", systemImage: "arrow.up.circle.fill")
+            } else {
+                Text("Check for Updates…")
+            }
+        }
+        .disabled(!readyForUpdates || !updates.canCheck)
     }
 
     private func enterWorkspace() {
+        updates.setInSetup(false)
         updates.start { [session, localModels] in
             session.isBusy || localModels.downloading != nil
         }

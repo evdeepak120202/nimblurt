@@ -19,9 +19,9 @@
     <key>CFBundleShortVersionString</key>
     <string>0.3.0</string>
     <key>CFBundleVersion</key>
-    <string>5</string>
+    <string>6</string>
     <key>NimblurtBeta</key>
-    <integer>2</integer>
+    <integer>3</integer>
     <key>SUFeedURL</key>
     <string>https://raw.githubusercontent.com/evdeepak120202/nimblurt/updates/appcast.xml</string>
     <key>SUPublicEDKey</key>
@@ -30,6 +30,8 @@
     <true/>
     <key>SURequireSignedFeed</key>
     <true/>
+    <key>SUSignedFeedFailureExpirationInterval</key>
+    <integer>0</integer>
     <key>SURequireFeedBundleIdentifier</key>
     <true/>
     <key>SUAllowsKeyRotationBeforeExtraction</key>
@@ -45,7 +47,7 @@
     <key>SUAllowsAutomaticUpdates</key>
     <false/>
     <key>SUScheduledCheckInterval</key>
-    <integer>86400</integer>
+    <integer>14400</integer>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSApplicationCategoryType</key>
