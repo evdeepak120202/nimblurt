@@ -34,6 +34,7 @@ final class AudioImportTests: XCTestCase {
         let samples = try XCTUnwrap(tone.floatChannelData?[0])
         for i in 0..<rate { samples[i] = 0.3 * sinf(Float(i) * 880 * .pi / Float(rate)) }
         for _ in 0..<seconds { try file.write(from: tone) }
+        if #available(macOS 15, *) { file.close() }
         return url
     }
 
@@ -50,6 +51,31 @@ final class AudioImportTests: XCTestCase {
             XCTAssertEqual(audio.fileFormat.commonFormat, .pcmFormatInt16)
             XCTAssertEqual(audio.fileFormat.channelCount, 1)
             XCTAssertEqual(audio.length, 16_000, accuracy: 1_500, ext)
+        }
+    }
+
+    func testPCMImportKeepsLastFrameOnEitherSideOfBlockBoundary() async throws {
+        for frames: AVAudioFrameCount in [8191, 8192, 8193, 16_384] {
+            let input = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).wav")
+            defer { try? FileManager.default.removeItem(at: input) }
+            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))
+            buffer.frameLength = frames
+            let samples = try XCTUnwrap(buffer.floatChannelData?[0])
+            samples.update(repeating: 0, count: Int(frames))
+            samples[Int(frames) - 1] = 0.5
+            let fixture = try AVAudioFile(forWriting: input, settings: format.settings)
+            try fixture.write(from: buffer)
+            if #available(macOS 15, *) { fixture.close() }
+
+            let output = try await AudioImport.normalize(input)
+            defer { try? FileManager.default.removeItem(at: output) }
+            let audio = try AVAudioFile(forReading: output)
+            XCTAssertEqual(audio.length, AVAudioFramePosition(frames))
+            guard audio.length > 0 else { return XCTFail("Empty PCM output") }
+            audio.framePosition = audio.length - 1
+            try audio.read(into: buffer, frameCount: 1)
+            XCTAssertEqual(samples[0], 0.5, accuracy: 0.001, "Last sample of \(frames) frames")
         }
     }
 
