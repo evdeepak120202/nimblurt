@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Nimblurt</title>
     <sparkle:bundleIdentifier>app.nimblurt.mac</sparkle:bundleIdentifier>
     <item>
-      <title>Nimblurt 0.3.0 Beta 3</title>
-      <link>https://github.com/evdeepak120202/nimblurt/releases/tag/v0.3.0-beta.3</link>
-      <description><![CDATA[<p>Look for an arrow beside the menu bar hare or “Update available” above Settings. You can review the next release from either place when you finish dictating.</p><p>Early beta. Save important transcripts before updating.</p><p><a href="https://github.com/evdeepak120202/nimblurt/releases/tag/v0.3.0-beta.3">Read the release notes on GitHub</a></p>]]></description>
-      <pubDate>Sat, 19 Dec 2026 07:56:25 +0000</pubDate>
+      <title>Nimblurt 0.3.0 Beta 4</title>
+      <link>https://github.com/evdeepak120202/nimblurt/releases/tag/v0.3.0-beta.4</link>
+      <description><![CDATA[<p>Command-Q now closes the window and keeps dictation ready. Use Option-Command-Q to quit. In Settings → General, preview Liquid Glass or turn on Open at login.</p><p>Early beta. Save important transcripts before updating.</p><p><a href="https://github.com/evdeepak120202/nimblurt/releases/tag/v0.3.0-beta.4">Read the release notes on GitHub</a></p>]]></description>
+      <pubDate>Sat, 19 Dec 2026 08:25:04 +0000</pubDate>
       <sparkle:channel>beta</sparkle:channel>
-      <sparkle:version>6</sparkle:version>
-      <sparkle:shortVersionString>0.3.0 Beta 3</sparkle:shortVersionString>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>0.3.0 Beta 4</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/evdeepak120202/nimblurt/releases/download/v0.3.0-beta.3/Nimblurt-macOS.zip" length="4581695" type="application/octet-stream" sparkle:edSignature="1udD08bXmhUQPQUEmBBVpU0ZeLwXpYeCRnrfOnmkjz+rFp8mSjM9a5DkaGGXLMr95wxjKIw0oieDiVD08RlUDw=="></enclosure>
+      <enclosure url="https://github.com/evdeepak120202/nimblurt/releases/download/v0.3.0-beta.4/Nimblurt-macOS.zip" length="4841597" type="application/octet-stream" sparkle:edSignature="l9+sRhpIg39ojxgnLBCPYLmVt+r97cA52oR6n7xKRemctOlXY1VjDZ3hCd04SYSyyPZUpRGabY4NH0LD/ceXBA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 1cfUhO56Rhbqv/ZvpzfaXoYaOaArfk8F/LY8gX5PWRSmh4m7nG/NyDdmDLmJQMOyYtab0lYkrnhKCeOhCCKmCg==
-length: 1650
+edSignature: xQgYpSSAaPjieNvnB2/dWqa91tDNcs31S+2gdwmo7OA2gt7XG5U/eFgMM5xnZNlz62SsjOVmBcNwq8PUum3zBQ==
+length: 1649
 -->
