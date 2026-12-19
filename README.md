@@ -37,6 +37,14 @@ Start with **Get started**. The first screen makes no permission requests. **Ski
 
 To dictate outside the app, put your cursor in a text field and use the global shortcut. The **Record & copy** button in Nimblurt works when there is no external field. Paste that result with **Command + V**.
 
+### The shortcut bar
+
+![Shortcut bar with a hands-free timer, Notes destination, live input level, cancel and finish buttons](Docs/shortcut.png)
+
+Check the destination as you speak. The app name, **Clipboard**, **Review in app** or **Secure field** reflects the captured target and your output settings. The lock beside the timer means hands-free mode. Click the checkmark to finish or **×** to discard. During processing, the hare replaces the checkmark and Cancel stays in place until delivery begins.
+
+The bar never shows a transcript or window title. Reduce Motion switches the waveform to a segmented level meter. VoiceOver announces results after recording. Clicks pass through messages that have no action.
+
 ### Shortcuts and recovery
 
 | Action | How |

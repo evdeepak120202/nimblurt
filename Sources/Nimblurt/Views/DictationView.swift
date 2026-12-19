@@ -101,7 +101,7 @@ struct DictationView: View {
             .font(.system(size: 28, weight: .semibold)).tracking(-0.8)
             if session.isRecording {
                 HStack {
-                    LevelMeter(level: session.level)
+                    LevelMeter(levels: session.levels).frame(width: 81, height: 26)
                     Text(session.startedAt, style: .timer).monospacedDigit()
                 }.frame(height: 26)
             } else if session.isBusy {

@@ -18,6 +18,9 @@ beta=$(value NimblurtBeta)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $build =~ ^[1-9][0-9]*$ && $beta =~ ^[1-9][0-9]*$ ]] || exit 1
 tag="v$version-beta.$beta"
 title="Nimblurt $version Beta $beta"
+# The first line is plain text. Escape it before embedding it in release-note HTML.
+summary=$(head -n 1 "Docs/releases/$tag.md" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+[[ -n "$summary" ]] || { echo "Missing release summary." >&2; exit 1; }
 archive=Nimblurt-macOS.zip
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
@@ -38,7 +41,7 @@ cat > "$staging/appcast.xml" <<XML
     <item>
       <title>$title</title>
       <link>$repository/releases/tag/$tag</link>
-      <description><![CDATA[<p>This is an early beta. Save important transcripts before updating.</p><p><a href="$repository/releases/tag/$tag">Read the release notes on GitHub</a></p>]]></description>
+      <description><![CDATA[<p>$summary</p><p>Early beta. Save important transcripts before updating.</p><p><a href="$repository/releases/tag/$tag">Read the release notes on GitHub</a></p>]]></description>
       <pubDate>$(date -u '+%a, %d %b %Y %T +0000')</pubDate>
       <sparkle:channel>beta</sparkle:channel>
       <sparkle:version>$build</sparkle:version>

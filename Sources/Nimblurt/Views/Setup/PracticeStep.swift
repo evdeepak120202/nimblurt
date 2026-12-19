@@ -78,7 +78,7 @@ struct PracticeStep: View {
         Group {
             if session.isRecording {
                 HStack(spacing: 14) {
-                    LevelMeter(level: session.level)
+                    LevelMeter(levels: session.levels).frame(width: 81, height: 26)
                     Text("Listening…").fontWeight(.medium).foregroundStyle(.white)
                 }
             } else if session.isBusy {

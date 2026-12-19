@@ -19,9 +19,9 @@
     <key>CFBundleShortVersionString</key>
     <string>0.3.0</string>
     <key>CFBundleVersion</key>
-    <string>4</string>
+    <string>5</string>
     <key>NimblurtBeta</key>
-    <integer>1</integer>
+    <integer>2</integer>
     <key>SUFeedURL</key>
     <string>https://raw.githubusercontent.com/evdeepak120202/nimblurt/updates/appcast.xml</string>
     <key>SUPublicEDKey</key>

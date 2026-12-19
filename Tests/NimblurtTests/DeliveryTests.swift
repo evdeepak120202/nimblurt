@@ -96,12 +96,12 @@ extension DeliveryTests {
         XCTAssertEqual(result, Delivery.failure(.windowOnly, copied: true))
     }
 
-    func testRecoveryMessagesFitTheRecordingPanel() async {
+    func testRecoveryControlsHaveRoomForLongMessages() async {
         let errors: [InsertionError] = [
             .permission, .focusChanged, .noField, .secureInput, .clipboard, .newerCopy,
             .windowOnly, .unconfirmed, .unconfirmedAX, .returnFailed,
         ]
-        let font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        let font = NSFont.systemFont(ofSize: 14, weight: .semibold)
         for error in errors {
             for copied in [true, false] {
                 let result = Delivery.failure(error, copied: copied)
@@ -111,9 +111,14 @@ extension DeliveryTests {
                     case .offerCopy: "Copy text"
                     case nil: nil
                     }
-                let titleWidth = result.title.size(withAttributes: [.font: font]).width
-                let actionWidth = button.map { $0.size(withAttributes: [.font: font]).width + 12 } ?? 0
-                XCTAssertLessThanOrEqual(titleWidth + actionWidth, 378 - 2 * 18, result.title)
+                let lines = result.title.components(separatedBy: " · ")
+                let buttonWidth = button.map { $0.size(withAttributes: [.font: font]).width + 28 } ?? 0
+                let available = RecorderLayout.size.width - 31 - 46 - 18 - buttonWidth
+                XCTAssertLessThanOrEqual(lines.count, 2)
+                for line in lines {
+                    let width = line.size(withAttributes: [.font: font]).width
+                    XCTAssertLessThanOrEqual(width * 0.91, available * (lines.count == 1 ? 2 : 1), line)
+                }
             }
         }
     }

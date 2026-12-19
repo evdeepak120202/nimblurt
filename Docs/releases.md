@@ -24,7 +24,7 @@ GitHub attestations, project code signing and update signatures serve different 
 
 Only maintainers with the project signing keys can do this. Use a clean checkout of the reviewed commit on a Mac. Keep the code signing identity and Sparkle private key in Keychain and outside CI. Keep an encrypted offline backup of the update key. Forks must configure their own bundle ID, repository URLs, Keychain account, signing identity and public key before distributing builds.
 
-1. Increment `CFBundleVersion` on every release, including rebuilds. Set the numeric `CFBundleShortVersionString` and positive integer `NimblurtBeta`. Add the corresponding release notes under `Docs/releases`. Confirm the new build is higher than the live feed.
+1. Increment `CFBundleVersion` on every release, including rebuilds. Set the numeric `CFBundleShortVersionString` and positive integer `NimblurtBeta`. Add the corresponding release notes under `Docs/releases`. The first line is the plain-text summary shown in the app. Confirm the new build is higher than the live feed.
 2. Check your Git author and email, including the tagger. Use a GitHub no-reply email. Run CI and the manual checks in [development](development.md) before publishing.
 3. Select the same project signing identity as the previous release using `SIGN_IDENTITY`. The Sparkle tools look up their separate key under account `app.nimblurt.mac.updates`.
 
@@ -43,7 +43,7 @@ Use an immutable prerelease. Set the tag from the reviewed version and verify th
 
 ```sh
 export TZ=UTC
-tag=v0.3.0-beta.1
+tag=v0.3.0-beta.2
 git tag -a "$tag" -m "Nimblurt $tag"
 git push origin "refs/tags/$tag"
 gh release create "$tag" dist/Nimblurt-macOS.zip dist/appcast.xml dist/SHA256SUMS \

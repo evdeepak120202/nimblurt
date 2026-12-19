@@ -30,7 +30,7 @@ final class DictationSession {
     private var engine: DictationEngine?
 
     private(set) var phase = Phase.idle
-    private(set) var level: Float = 0
+    private(set) var levels = MicrophoneLevels()
     private(set) var handsFree = false
     private(set) var startedAt = Date()
     private(set) var latest: Entry?
@@ -41,6 +41,17 @@ final class DictationSession {
     var shortcutError: String?
     var isBusy: Bool { phase != .idle }
     var isRecording: Bool { phase == .recording }
+
+    var recordingTarget: RecordingTarget {
+        if engine?.settings.output == .review { return .review }
+        if let destination, case .success = destination.target, let activeApp { return .app(activeApp) }
+        if let destination, case .failure(let error) = destination.target,
+            let reason = error as? InsertionError, case .secureInput = reason
+        {
+            return .secure
+        }
+        return .clipboard
+    }
 
     init(library: Library) { self.library = library }
 
@@ -223,14 +234,16 @@ final class DictationSession {
 
     private func record(_ engine: DictationEngine, fromShortcut: Bool) {
         self.engine = engine
-        handsFree = !fromShortcut
+        handsFree = !fromShortcut || engine.settings.toggle
         stopWhenReady = false
         phase = .starting
         if fromShortcut && !practicing { activity.show(self) }
         operation = Task { [self] in
             do {
                 let awaitingApproval = AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined
-                try await capture.start(deviceID: engine.settings.deviceID) { [weak self] in self?.level = $0
+                try await capture.start(deviceID: engine.settings.deviceID) { [weak self] sample in
+                    guard let self, phase == .starting || isRecording else { return }
+                    levels.append(sample)
                 }
                 try Task.checkCancellation()
                 if awaitingApproval && stopWhenReady {
@@ -394,6 +407,6 @@ final class DictationSession {
         destination = nil
         copyVersion = nil
         handsFree = false
-        level = 0
+        levels = MicrophoneLevels()
     }
 }

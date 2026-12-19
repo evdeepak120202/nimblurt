@@ -1,124 +1,121 @@
+import Accessibility
 import SwiftUI
 
-/// A nonactivating panel keeps the original app and text field focused.
+/// Keep the editor key, including when the user clicks Finish or Cancel.
 @MainActor
 final class RecordingPanel {
-    private var panel: NSPanel?
+    private var panel: OverlayWindow?
     private var dismissal: Task<Void, Never>?
 
     var isVisible: Bool { panel?.isVisible == true }
 
     func show(_ session: DictationSession) {
-        present(RecordingBar(session: session))
+        present(LiveRecordingBar(session: session), starting: true)
     }
 
     func report(_ delivery: Delivery, text: String, keptOriginal: Bool = false) {
-        switch delivery.recovery {
-        case .enableInsertion: notify(delivery.title, action: .insertion)
-        case .offerCopy where !text.isEmpty: notify(delivery.title, copy: text)
-        default: notify(keptOriginal && delivery == .inserted ? "Inserted original wording" : delivery.title)
+        let inserted = delivery == .inserted
+        notify(
+            keptOriginal && inserted ? "Inserted original wording" : delivery.title,
+            action: delivery.recovery == .enableInsertion ? .insertion : nil,
+            copy: delivery.recovery == .offerCopy && !text.isEmpty ? text : nil,
+            symbol: delivery.icon, duration: inserted ? 1.7 : 4)
+    }
+
+    func notify(
+        _ message: String, action: PrivacyAction? = nil, copy: String? = nil,
+        symbol: String? = nil, duration: Double = 4
+    ) {
+        let parts = message.components(separatedBy: " · ")
+        let title = parts[0]
+        let detail = parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : nil
+        let actionTitle = action?.title ?? (copy != nil ? "Copy text" : nil)
+        let notice = RecordingNotice(
+            title: title, detail: detail,
+            symbol: symbol ?? (action == nil ? "info.circle" : "lock"),
+            actionTitle: actionTitle
+        ) { [weak self] in
+            if let action {
+                self?.hide(force: true)
+                action.perform()
+            } else if let copy {
+                self?.copyTranscript(copy)
+            }
+        }
+        present(notice, passive: actionTitle == nil)
+
+        // Announce outcomes only, so spoken feedback never enters the recording.
+        let announcement = [title, detail, actionTitle].compactMap { $0 }.joined(separator: ". ")
+        AccessibilityNotification.Announcement(announcement).post()
+        let timeout = actionTitle == nil ? duration : 10
+        let seconds = NSWorkspace.shared.isVoiceOverEnabled ? timeout * 2 : timeout
+        dismissal = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.hide(force: true)
         }
     }
 
-    func notify(_ message: String, action: PrivacyAction? = nil, copy: String? = nil) {
-        present(
-            HStack(spacing: 12) {
-                Text(message).font(.system(size: 13, weight: .medium))
-                if let action {
-                    Button(action.title) { action.perform() }
-                        .buttonStyle(.plain).foregroundStyle(Color(rgb: 0x97EDD5))
-                } else if let copy {
-                    Button("Copy text") { [weak self] in
-                        do {
-                            try TextInsertion.copyLocally(copy, version: NSPasteboard.general.changeCount)
-                            self?.notify(Delivery.copied.title)
-                        } catch {
-                            self?.notify("Copy unavailable. Try ⌃⌥V in a text field.")
-                        }
-                    }
-                    .buttonStyle(.plain).foregroundStyle(Color(rgb: 0x97EDD5))
-                }
-            })
-        dismissal = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(action == nil && copy == nil ? 3 : 9))
-            if !Task.isCancelled { self?.hide(force: true) }
+    private func copyTranscript(_ text: String) {
+        do {
+            try TextInsertion.copyLocally(text, version: NSPasteboard.general.changeCount)
+            notify(Delivery.copied.title, symbol: Delivery.copied.icon)
+        } catch {
+            notify("Copy unavailable · Try ⌃⌥V in a text field")
         }
     }
 
     func hide(force: Bool = false) {
+        // Session reset follows delivery immediately. Keep the notice until its deadline.
         if !force && dismissal != nil { return }
         dismissal?.cancel()
         dismissal = nil
         panel?.orderOut(nil)
         panel?.contentView = nil
-        panel = nil
     }
 
-    private func present(_ content: some View) {
-        hide(force: true)
-        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
-        guard let frame = screen?.visibleFrame else { return }
-        let view = NSHostingView(
-            rootView:
-                content
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18).frame(width: 378, height: 52)
-                .background(Color(rgb: 0x122E40), in: Capsule()))
-        let rect = NSRect(x: frame.midX - 189, y: frame.minY + 36, width: 378, height: 52)
-        let window = NSPanel(
-            contentRect: rect, styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hidesOnDeactivate = false
-        window.hasShadow = true
-        window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        window.contentView = view
-        window.orderFrontRegardless()
+    private func present(_ content: some View, starting: Bool = false, passive: Bool = false) {
+        dismissal?.cancel()
+        dismissal = nil
+
+        let window = panel ?? OverlayWindow(size: RecorderLayout.size)
         panel = window
+        // Moving the pointer during dictation must not move the result to another display.
+        if starting || !window.isVisible || window.screen == nil {
+            let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+            guard let frame = screen?.visibleFrame else { return }
+            window.setFrameOrigin(
+                NSPoint(x: (frame.midX - window.frame.width / 2).rounded(), y: frame.minY + 36))
+        }
+
+        window.animationBehavior =
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            ? .none : .utilityWindow
+        window.ignoresMouseEvents = passive
+        window.contentView = OverlayHost(rootView: content)
+        if !window.isVisible { window.orderFrontRegardless() }
     }
 }
 
-private struct RecordingBar: View {
-    let session: DictationSession
+private final class OverlayWindow: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
 
-    var body: some View {
-        HStack(spacing: 13) {
-            if session.isRecording {
-                LevelMeter(level: session.level)
-                Text(session.startedAt, style: .timer).monospacedDigit()
-                if let app = session.activeApp {
-                    Text(app).lineLimit(1).truncationMode(.tail).foregroundStyle(.white.opacity(0.8))
-                }
-                if session.handsFree { Image(systemName: "lock.fill") }
-                Spacer()
-                Button("Finish", systemImage: "stop.fill") { session.finish() }
-            } else {
-                ProgressView().controlSize(.small)
-                Text(session.phase.rawValue)
-                Spacer()
-            }
-            Button("Cancel", systemImage: "xmark") { session.cancel() }
-                .labelStyle(.iconOnly).disabled(session.phase == .delivering)
-        }
-        .buttonStyle(.plain)
+    init(size: NSSize) {
+        super.init(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isOpaque = false
+        isRestorable = false
+        isExcludedFromWindowsMenu = true
+        backgroundColor = .clear
+        hidesOnDeactivate = false
+        hasShadow = true
+        level = .floating
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     }
 }
 
-struct LevelMeter: View {
-    var level: Float
-    @State private var peaks = Array(repeating: Float(0), count: 14)
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(peaks.indices, id: \.self) { index in
-                Capsule().fill(Color(rgb: 0x83EFD3)).frame(width: 3, height: 4 + CGFloat(peaks[index]) * 22)
-            }
-        }
-        .frame(height: 28)
-        .onChange(of: level) { peaks = Array(peaks.dropFirst()) + [level] }
-        .accessibilityLabel("Microphone level")
-        .accessibilityValue("\(Int(level * 100)) percent")
-    }
+private final class OverlayHost<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
