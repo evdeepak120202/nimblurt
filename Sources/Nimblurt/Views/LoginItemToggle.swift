@@ -6,7 +6,7 @@ struct LoginItemToggle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Toggle(isOn: Binding(get: { login.enabled }, set: login.setEnabled)) {
+            Toggle(isOn: Binding(get: { login.enabled }, set: { login.setEnabled($0) })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Open at login")
                     Text(detail).font(.callout).foregroundStyle(.secondary)
