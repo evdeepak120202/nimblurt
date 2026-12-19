@@ -7,7 +7,16 @@ import XCTest
 final class WorkspaceTests: XCTestCase {
     /// Exercise the real SwiftUI layout with isolated storage. Set NIMBLURT_PREVIEWS
     /// to a local directory to export reference images during UI development.
-    func testWorkspaceLayout() async throws {
+    func testWorkspaceLayout() throws {
+        for theme in AppTheme.allCases { try checkWorkspace(theme: theme) }
+    }
+
+    private func checkWorkspace(theme: AppTheme) throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(theme.rawValue, forKey: AppTheme.storageKey)
+        let prefix = theme == .glass ? "Glass-" : ""
         _ = NSApplication.shared
         let storage = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: storage) }
@@ -15,9 +24,10 @@ final class WorkspaceTests: XCTestCase {
         let session = DictationSession(library: library)
         let service = OllamaService()
         for page in Page.allCases {
-            let view = Workspace(page: .constant(page)).environment(library).environment(session).environment(
-                service
-            ).environment(LocalModels()).environment(Updates())
+            let view = ThemedRoot { Workspace(page: .constant(page)) }
+                .environment(library).environment(session).environment(service)
+                .environment(LocalModels()).environment(Updates(defaults: defaults))
+                .environment(LoginItem(service: PreviewLoginService())).defaultAppStorage(defaults)
             let controller = NSHostingController(rootView: view)
             let host = controller.view
             let bounds = NSRect(x: 0, y: 0, width: 1000, height: 680)
@@ -31,12 +41,12 @@ final class WorkspaceTests: XCTestCase {
             XCTAssertLessThanOrEqual(minimum.width, 880, page.rawValue)
             XCTAssertLessThanOrEqual(minimum.height, 610, page.rawValue)
             if let path = ProcessInfo.processInfo.environment["NIMBLURT_PREVIEWS"] {
-                try render(host, name: page.rawValue, directory: path)
-                if page == .dictation || page == .models {
+                try render(host, name: prefix + page.rawValue, directory: path)
+                if page == .dictation || page == .models || theme == .glass {
                     window.appearance = NSAppearance(named: .darkAqua)
                     window.setContentSize(NSSize(width: 880, height: 610))
                     host.layoutSubtreeIfNeeded()
-                    try render(host, name: page.rawValue + "-dark", directory: path)
+                    try render(host, name: prefix + page.rawValue + "-dark", directory: path)
                 }
             }
             window.contentView = nil
@@ -134,7 +144,20 @@ extension WorkspaceTests {
         XCTAssertEqual(SetupStage.complete.next, .complete)
     }
 
-    func testSetupScreens() async throws {
+    func testSetupScreens() throws {
+        for theme in AppTheme.allCases {
+            try checkSetup(theme: theme)
+            try checkSetup(theme: theme, needsApproval: true)
+        }
+    }
+
+    private func checkSetup(theme: AppTheme, needsApproval: Bool = false) throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(theme.rawValue, forKey: AppTheme.storageKey)
+        let prefix = (theme == .glass ? "Glass-Setup-" : "Setup-") + (needsApproval ? "Approval-" : "")
+        let service = PreviewLoginService(status: needsApproval ? .requiresApproval : .notRegistered)
         _ = NSApplication.shared
         let storage = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: storage) }
@@ -142,8 +165,11 @@ extension WorkspaceTests {
         let session = DictationSession(library: library)
         let initial = library.settings
         let requested = UserDefaults.standard.bool(forKey: "insertionPermissionRequested")
-        for stage in [SetupStage.welcome] + SetupStage.steps {
-            let view = SetupView(stage: .constant(stage)).environment(library).environment(session)
+        let stages = needsApproval ? [.preferences] : [SetupStage.welcome] + SetupStage.steps
+        for stage in stages {
+            let view = ThemedRoot { SetupView(stage: .constant(stage)) }
+                .environment(library).environment(session)
+                .environment(LoginItem(service: service)).defaultAppStorage(defaults)
             let controller = NSHostingController(rootView: view)
             let host = controller.view
             let size = NSSize(width: 880, height: 610)
@@ -158,14 +184,15 @@ extension WorkspaceTests {
             XCTAssertLessThanOrEqual(minimum.width, size.width, stage.rawValue)
             XCTAssertLessThanOrEqual(minimum.height, size.height, stage.rawValue)
             if let folder = ProcessInfo.processInfo.environment["NIMBLURT_PREVIEWS"] {
-                try render(host, name: "Setup-" + stage.rawValue, directory: folder)
+                try render(host, name: prefix + stage.rawValue, directory: folder)
                 window.setContentSize(NSSize(width: 1000, height: 680))
                 window.appearance = NSAppearance(named: .darkAqua)
                 host.layoutSubtreeIfNeeded()
-                try render(host, name: "Setup-" + stage.rawValue + "-dark", directory: folder)
+                try render(host, name: prefix + stage.rawValue + "-dark", directory: folder)
             }
             window.contentView = nil
         }
+        XCTAssertTrue(service.requests.isEmpty)
         XCTAssertEqual(UserDefaults.standard.bool(forKey: "insertionPermissionRequested"), requested)
         XCTAssertTrue(library.history.isEmpty)
         XCTAssertEqual(library.settings, initial)
@@ -211,7 +238,8 @@ extension WorkspaceTests {
         ]
         for (name, layout, size) in layouts {
             let view = layout.environment(library).environment(session).environment(OllamaService())
-                .environment(LocalModels()).environment(updates)
+                .environment(LocalModels()).environment(updates).environment(
+                    LoginItem(service: PreviewLoginService()))
             let controller = NSHostingController(rootView: view)
             let bounds = NSRect(origin: .zero, size: size)
             let window = NSWindow(

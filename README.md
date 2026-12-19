@@ -30,11 +30,11 @@ Nimblurt verifies the signed feed and archive before extraction. You choose when
 
 ### First launch
 
-Start with **Get started**. The first screen makes no permission requests. **Skip setup** opens the workspace. If you close the app midway, the next launch resumes at the same step. Replay the guide at any time with **Settings → General → Run setup again**.
+Choose **Appearance** on the welcome screen to preview the two themes, then select **Get started**. The first screen makes no permission requests. **Skip setup** opens the workspace. If you close the app midway, the next launch resumes at the same step. Replay the guide at any time with **Settings → General → Run setup again**.
 
 1. **Microphone.** Click **Allow microphone** and approve the macOS prompt. Choose an input or keep the system default. Choose **Set up later** to work with audio files only.
 2. **Text insertion.** Click **Enable insertion** and enable Nimblurt in System Settings → Privacy & Security → Accessibility. On macOS 27.0 through 27.2, look for Device Control and Data Access. See [Apple’s permission changes](https://developer.apple.com/news/?id=oqng0zjk). Come back to the app and choose **Use automatic insertion**, or choose **Copy instead** to paste manually.
-3. **Preferences.** Pick the language, optional text cleanup, shortcut, recording mode and history preference. The language menu shows installed speech models, downloads and alternatives. On macOS 26 and later, Nimblurt prefers an installed SpeechTranscriber model. Older on-device Dictation may ask for Speech Recognition access.
+3. **Preferences.** Pick the language, optional text cleanup, shortcut, recording mode and history preference. You can also change the appearance or turn on **Open at login**. The language menu shows installed speech models, downloads and alternatives. On macOS 26 and later, Nimblurt prefers an installed SpeechTranscriber model. Older on-device Dictation may ask for Speech Recognition access.
 4. **Practice.** Hold the shortcut, say a sentence and release. Practice runs on this Mac and bypasses external servers, snippets, history and the clipboard. It exercises speech recognition in the app. After finishing, try a blank draft in another app to check insertion.
 
 ![The dictation workspace showing language, microphone and cleanup controls](Docs/dictation.png)
@@ -68,7 +68,15 @@ Automatic insertion checks the app, window and focused control, and can locate a
 
 Use **App rules → Add app → Insertion** to adjust this behavior for one app. Choose **Allow window-level paste** for an editor that accepts ⌘V but reports no editable control. Choose **Require an editable field** to disable the compatibility fallback. Secure input and a different active window prevent insertion in either mode.
 
-Closing the window leaves the menu bar and global shortcuts active. Use the hare in the menu bar to reopen Nimblurt or quit.
+### Keep Nimblurt handy
+
+When Nimblurt is frontmost, **⌘Q** closes its window. The menu bar hare and shortcuts stay active after setup. If you close the window during a recording, use the floating bar to finish or cancel. To quit completely, press **⌥⌘Q** or choose **Quit Nimblurt** from the hare menu.
+
+Use the hare to change microphones, choose what happens after dictation, recover the last transcript or open History. The icon shows when Nimblurt is listening or processing. An exclamation mark indicates a shortcut conflict and an arrow indicates an update.
+
+In **Settings → General**, turn on **Open at login** to start in the menu bar when you sign in. This is optional and off by default. If macOS needs approval, choose **Open Login Items…** and allow Nimblurt. Return to Nimblurt to see the current status.
+
+**Classic** is the default theme. Choose **Liquid Glass** in setup or **Settings → General** to use your Mac’s accent and translucent controls. Both themes follow light and dark appearance. Liquid Glass uses native glass on macOS 26 and later and system materials on earlier versions. Reduce Transparency and Increase Contrast give the panels a solid background.
 
 ## Make dictation fit the app
 

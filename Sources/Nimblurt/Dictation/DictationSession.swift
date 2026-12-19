@@ -211,6 +211,14 @@ final class DictationSession {
         begin(target: frontApp, fromShortcut: true)
     }
 
+    /// Closing the workspace must never leave a live microphone without
+    /// controls. Preserve the delivery mode captured when recording began.
+    func workspaceClosed() {
+        if !external && !practicing && engine != nil && !activity.isVisible {
+            activity.show(self)
+        }
+    }
+
     func startInWindow() { begin(target: nil, fromShortcut: false) }
 
     private func begin(target: NSRunningApplication?, fromShortcut: Bool) {
@@ -237,7 +245,11 @@ final class DictationSession {
         handsFree = !fromShortcut || engine.settings.toggle
         stopWhenReady = false
         phase = .starting
-        if fromShortcut && !practicing { activity.show(self) }
+        if fromShortcut && !practicing {
+            activity.show(self)
+        } else {
+            activity.hide(force: true)
+        }
         operation = Task { [self] in
             do {
                 let awaitingApproval = AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined
@@ -349,7 +361,7 @@ final class DictationSession {
         }
         try Task.checkCancellation()
         delivery = resultStatus
-        if external {
+        if external || activity.isVisible {
             activity.report(resultStatus, text: result.text, keptOriginal: result.warning != nil)
         }
     }

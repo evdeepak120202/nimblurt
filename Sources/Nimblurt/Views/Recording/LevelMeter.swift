@@ -4,6 +4,7 @@ import SwiftUI
 /// Reduce Motion replaces the moving history with a segmented peak indicator.
 struct LevelMeter: View {
     let levels: MicrophoneLevels
+    var tint = RecorderPalette.classic.accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -25,7 +26,7 @@ struct LevelMeter: View {
                 let alpha = reduceMotion ? (lit ? 1.0 : 0.3) : 0.52 + Double(position) * 0.48
                 context.fill(
                     Path(roundedRect: rect, cornerRadius: width / 2),
-                    with: .color(RecorderPalette.mint.opacity(alpha)))
+                    with: .color(tint.opacity(alpha)))
             }
         }
         .accessibilityElement(children: .ignore)

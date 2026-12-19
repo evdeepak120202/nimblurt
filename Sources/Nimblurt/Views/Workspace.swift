@@ -24,6 +24,8 @@ enum Page: String, CaseIterable {
 
 struct Workspace: View {
     @Binding var page: Page
+    @Environment(\.appTheme) private var theme
+    private var glass: Bool { theme == .glass }
     @Environment(Library.self) private var library
     @Environment(DictationSession.self) private var session
     @Environment(LocalModels.self) private var models
@@ -32,7 +34,9 @@ struct Workspace: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Color.stroke.frame(width: 1)
+                .appGlass(cornerRadius: 22)
+                .padding(glass ? 10 : 0)
+            if !glass { Color.stroke.frame(width: 1) }
             VStack(spacing: 16) {
                 if let issue = library.issue { Notice(message: issue) { library.issue = nil } }
                 if let error = session.shortcutError { Notice(message: error) }
@@ -46,29 +50,30 @@ struct Workspace: View {
                 case .settings: PreferencesView()
                 }
             }
-            .padding(.horizontal, 34).padding(.bottom, 24).padding(.top, 39)
+            .padding(.leading, glass ? 15 : 34).padding(.trailing, glass ? 28 : 34)
+            .padding(.bottom, 24).padding(.top, 39)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Color.paper)
         }
-        .tint(.accentInk)
+        .background { ThemeBackground() }
+        .tint(theme.accent)
         .frame(minWidth: 880, minHeight: 610)
         .ignoresSafeArea(.container, edges: .top)
     }
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image(nsImage: Artwork.mark).resizable().frame(width: 31, height: 31).foregroundStyle(
-                    Color.accentInk)
-                Text("Nimblurt").font(.system(size: 22, weight: .bold, design: .rounded)).tracking(-0.65)
-            }
-            .overlay(alignment: .bottomLeading) {
-                if let beta = updates.release.beta {
-                    Text("Beta \(beta)").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                        .offset(x: 39, y: 13)
+            HStack(spacing: 9) {
+                Image(nsImage: Artwork.mark).resizable().frame(width: 30, height: 30)
+                    .foregroundStyle(glass ? Color.primary : Color.accentInk).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Nimblurt").font(.system(size: 21, weight: .bold, design: .rounded)).tracking(-0.6)
+                    if let beta = updates.release.beta {
+                        Text("Beta \(beta)").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    }
                 }
             }
-            .padding(.leading, 10).padding(.bottom, 25)
+            .accessibilityElement(children: .combine)
+            .padding(.leading, 10).padding(.bottom, 19)
             ForEach(Page.allCases, id: \.self) { item in
                 if item == .models { Divider().padding(.vertical, 11).padding(.horizontal, 9) }
                 if item == .settings, updates.release.supportsUpdates,
@@ -77,6 +82,7 @@ struct Workspace: View {
                     UpdateSidebarRow(version: version, action: updates.check)
                         .disabled(!updates.canCheck || session.isBusy || models.downloading != nil)
                 }
+                let selected = page == item
                 Button {
                     page = item
                 } label: {
@@ -91,12 +97,18 @@ struct Workspace: View {
                         }
                     }
                     .padding(.horizontal, 12).frame(height: 38)
-                    .foregroundStyle(page == item ? Color.accentInk : .headline)
-                    .background(page == item ? Color.selectedRow : Color.clear, in: .rect(cornerRadius: 9))
+                    .foregroundStyle(glass ? Color.primary : selected ? .accentInk : .headline)
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: glass ? 18 : 9)
+                                .fill(glass ? theme.accent.opacity(0.18) : Color.selectedRow)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(page == item ? .isSelected : [])
+                .buttonStyle(SidebarButton(selected: selected, glass: glass))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .help(item.rawValue)
             }
             Spacer()
             Button {
@@ -114,10 +126,25 @@ struct Workspace: View {
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).help("Configure speech and cleanup")
+            .buttonStyle(SidebarButton(selected: false, glass: glass)).help("Configure speech and cleanup")
         }
-        .padding(.horizontal, 14).padding(.top, 48).padding(.bottom, 15)
-        .frame(width: 202).background(Color.rail)
+        .padding(.horizontal, glass ? 10 : 14).padding(.top, glass ? 38 : 48).padding(.bottom, glass ? 8 : 15)
+        .frame(width: glass ? 194 : 202).background(glass ? Color.clear : Color.rail)
+    }
+}
+
+private struct SidebarButton: ButtonStyle {
+    let selected: Bool
+    let glass: Bool
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                Color.primary.opacity(configuration.isPressed ? 0.1 : hovered && !selected ? 0.055 : 0),
+                in: .rect(cornerRadius: glass ? 18 : 9)
+            )
+            .onHover { hovered = $0 }
     }
 }
 

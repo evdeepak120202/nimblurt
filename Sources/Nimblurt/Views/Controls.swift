@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ControlStrip: View {
     @Environment(Library.self) private var library
+    @Environment(\.appTheme) private var theme
     var configureModels: () -> Void
 
     var body: some View {
@@ -32,8 +33,8 @@ struct ControlStrip: View {
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize(
             horizontal: false, vertical: true
         )
-        .frame(height: 74)
-        .overlay(alignment: .top) { Divider() }
+        .frame(height: theme == .glass ? 60 : 74)
+        .overlay(alignment: .top) { if theme == .classic { Divider() } }
     }
 
     private var microphoneName: String {
@@ -43,19 +44,22 @@ struct ControlStrip: View {
     }
 
     private func field(_ label: String, _ value: String, _ icon: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 16, weight: .medium)).foregroundStyle(Color.muted)
+        let secondary = theme == .glass ? Color.secondary : Color.muted
+        return HStack(spacing: 8) {
+            Image(systemName: icon).font(.system(size: 16, weight: .medium)).foregroundStyle(secondary)
             VStack(alignment: .leading, spacing: 4) {
-                Text(label).font(.system(size: 12)).foregroundStyle(Color.muted)
-                Text(value).font(.system(size: 13, weight: .medium)).foregroundStyle(Color.headline)
+                Text(label).font(.system(size: 12)).foregroundStyle(secondary)
+                Text(value).font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(theme == .glass ? Color.primary : Color.headline)
                     .lineLimit(1).minimumScaleFactor(0.91)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color.muted)
+                .foregroundStyle(secondary)
         }
         .padding(.horizontal, 13).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .contentShape(Rectangle())
+        .help("\(label) · \(value)")
     }
 }
 

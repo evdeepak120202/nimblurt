@@ -10,6 +10,7 @@ struct ModelsView: View {
     @Environment(Library.self) private var library
     @Environment(LocalModels.self) private var models
     @Environment(OllamaService.self) private var ollama
+    @Environment(\.appTheme) private var theme
     @State var tab = Tab.setup
     @State private var choosing: ModelRole?
     @State private var testing = false
@@ -163,7 +164,9 @@ struct ModelsView: View {
                     Text(preview).textSelection(.enabled)
                     Spacer()
                     CopyButton(text: preview)
-                }.padding(14).background(Color.selectedRow, in: .rect(cornerRadius: 10))
+                }.padding(14).background(
+                    theme == .glass ? Color.accentColor.opacity(0.12) : Color.selectedRow,
+                    in: .rect(cornerRadius: 10))
             } else {
                 Text(
                     "Runs once with \(library.settings.currentModel(.cleanup)). The sample stays out of History."

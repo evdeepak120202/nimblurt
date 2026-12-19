@@ -102,7 +102,7 @@ struct ProviderEditor: View {
             }.padding(18)
         }
         .frame(width: 530, height: 590)
-        .background(Color.paper)
+        .appSheetBackground()
         .onAppear { hasSavedKey = ProviderClient.hasKey(profile.id) }
         .onChange(of: profile.baseURL) {
             models = []

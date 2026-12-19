@@ -26,6 +26,18 @@ struct PreferencesView: View {
             Form {
                 switch tab {
                 case .general:
+                    Section {
+                        AppearancePicker(placement: .settings).padding(.vertical, 5)
+                        LoginItemToggle()
+                        Text(
+                            "⌘Q closes the window and keeps dictation available. Press ⌥⌘Q to quit Nimblurt."
+                        )
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(
+                            "Command Q closes the window and keeps dictation available. Press Option Command Q to quit Nimblurt."
+                        )
+                    }
                     Section("Recording") {
                         MicrophonePicker()
                         MicrophoneAccess()

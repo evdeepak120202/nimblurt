@@ -6,6 +6,7 @@ struct DictationView: View {
     @Binding var page: Page
     @Environment(Library.self) private var library
     @Environment(DictationSession.self) private var session
+    @Environment(\.appTheme) private var theme
     @State private var importing = false
     @State private var dragging = false
     @State var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -16,14 +17,7 @@ struct DictationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: session.message == nil ? 20 : 11) {
             PageHeader("Dictation") { LanguageMenu().disabled(session.isBusy) }
-            VStack(spacing: 0) {
-                banner
-                ControlStrip { page = .models }.disabled(session.isBusy)
-                if needsInsertionAccess { insertionHint }
-            }
-            .background(Color.paper)
-            .clipShape(.rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.stroke))
+            recordingControls
 
             if let message = session.message { Notice(message: message) { session.message = nil } }
             HStack {
@@ -76,6 +70,28 @@ struct DictationView: View {
         }
     }
 
+    @ViewBuilder private var recordingControls: some View {
+        let strip = ControlStrip { page = .models }.disabled(session.isBusy)
+        if theme == .glass {
+            VStack(spacing: 6) {
+                VStack(spacing: -26) {
+                    banner.clipShape(.rect(cornerRadius: 24))
+                    strip.appGlass(cornerRadius: 22).padding(.horizontal, 14)
+                }
+                if needsInsertionAccess { insertionHint }
+            }
+        } else {
+            VStack(spacing: 0) {
+                banner
+                strip
+                if needsInsertionAccess { insertionHint }
+            }
+            .background(Color.paper)
+            .clipShape(.rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.stroke))
+        }
+    }
+
     private var insertionHint: some View {
         HStack(spacing: 8) {
             Image(systemName: "doc.on.clipboard").accessibilityHidden(true)
@@ -86,10 +102,10 @@ struct DictationView: View {
                 .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Color.accentInk)
                 .disabled(session.isBusy)
         }
-        .foregroundStyle(Color.muted)
+        .foregroundStyle(theme == .glass ? Color.secondary : Color.muted)
         .padding(.horizontal, 15).frame(height: 40)
-        .background(Color.rail.opacity(0.65))
-        .overlay(alignment: .top) { Divider() }
+        .background(theme == .glass ? Color.clear : Color.rail.opacity(0.65))
+        .overlay(alignment: .top) { if theme == .classic { Divider() } }
     }
 
     private var banner: some View {
@@ -145,27 +161,35 @@ struct DictationView: View {
         .foregroundStyle(Color.white)
         .padding(.horizontal, 30).frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: session.message == nil ? (needsInsertionAccess ? 202 : 222) : 172)
+        .padding(.bottom, theme == .glass ? 20 : 0)
         .background(alignment: .trailing) {
             Image(nsImage: Artwork.landscape).resizable().aspectRatio(contentMode: .fill)
-                .frame(maxWidth: 760, maxHeight: 222).clipped().accessibilityHidden(true)
+                .frame(
+                    maxWidth: 760, maxHeight: theme == .glass ? 242 : 222,
+                    alignment: theme == .glass ? .trailing : .center
+                ).clipped().accessibilityHidden(true)
         }.background(Color(rgb: 0x122E40)).clipped()
     }
 
-    private var emptyTranscript: some View {
-        ViewThatFits(in: .vertical) {
+    @ViewBuilder private var emptyTranscript: some View {
+        let placeholder = ViewThatFits(in: .vertical) {
             VStack(spacing: 13) {
                 Image(systemName: "text.alignleft").font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(Color.muted)
+                    .foregroundStyle(theme == .glass ? Color.accentInk : Color.muted)
                 emptyTranscriptText
             }
             emptyTranscriptText
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.rail.opacity(0.55), in: .rect(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12).strokeBorder(
-                Color.stroke, style: .init(lineWidth: 1.2, dash: [5, 4])))
+        if theme == .glass {
+            placeholder.framedGroup()
+        } else {
+            placeholder.background(Color.rail.opacity(0.55), in: .rect(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(
+                        Color.stroke, style: .init(lineWidth: 1.2, dash: [5, 4])))
+        }
     }
 
     private var emptyTranscriptText: some View {

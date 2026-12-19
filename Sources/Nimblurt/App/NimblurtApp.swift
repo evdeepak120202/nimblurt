@@ -1,61 +1,89 @@
 import SwiftUI
 
+/// SceneBuilder doesn't support an availability check with an else branch.
+/// Only the launch policy differs. All windows, menus and commands are shared.
 @main
-@MainActor
-struct NimblurtApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var library: Library
-    @State private var session: DictationSession
-    @State private var ollama = OllamaService()
-    @State private var updates = Updates()
-    @State private var localModels = LocalModels()
-    @AppStorage("startLocalServer") private var startLocalServer = false
-    @State private var didCheckServer = false
+enum NimblurtApp {
+    @MainActor static func main() {
+        if #available(macOS 15, *) {
+            MenuBarApp.main()
+        } else {
+            SonomaApp.main()
+        }
+    }
+}
+
+@available(macOS 15, *)
+private struct MenuBarApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var app
+
+    var body: some Scene {
+        AppScenes(app: app)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+    }
+}
+
+private struct SonomaApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var app
+    var body: some Scene { AppScenes(app: app) }
+}
+
+private struct AppScenes: Scene {
+    let app: AppDelegate
     @AppStorage(SetupStage.storageKey) private var stage = SetupStage.welcome
     @State private var page: Page = .dictation
     @Environment(\.openWindow) private var openWindow
-
-    init() {
-        let library = Library()
-        _library = State(initialValue: library)
-        _session = State(initialValue: DictationSession(library: library))
-    }
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some Scene {
         Window("Nimblurt", id: "workspace") {
-            Group {
+            ThemedRoot {
                 if stage == .complete {
                     Workspace(page: $page)
-                        .onAppear(perform: enterWorkspace)
-                        .onChange(of: library.settings.canPlaceLast) { session.registerPlacement() }
-                        .onChange(of: library.settings.talkKey) { session.registerShortcut() }
-                        .onChange(of: library.settings.toggle) { session.registerShortcut() }
+                        .onAppear {
+                            // Another app may have released a conflicting shortcut.
+                            if app.session.shortcutError != nil { app.session.registerShortcut() }
+                            if app.session.placementError != nil { app.session.registerPlacement() }
+                        }
+                        .onChange(of: app.library.settings.canPlaceLast) { app.session.registerPlacement() }
+                        .onChange(of: app.library.settings.talkKey) { app.session.registerShortcut() }
+                        .onChange(of: app.library.settings.toggle) { app.session.registerShortcut() }
+                        .onDisappear { app.session.workspaceClosed() }
                 } else {
                     SetupView(stage: $stage)
-                        .onAppear {
-                            updates.setInSetup(true)
-                            page = .dictation
-                            if !session.practicing { session.suspendShortcuts() }
-                        }
                 }
             }
-            .environment(library).environment(session).environment(ollama).environment(localModels)
-            .environment(updates)
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) {
-                _ in
-                session.cancel()
-                ollama.stop()
-            }
+            .environment(app.library).environment(app.session).environment(app.ollama)
+            .environment(app.localModels).environment(app.updates).environment(app.login)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1000, height: 680)
         .windowResizability(.contentMinSize)
+        .onChange(of: app.windowRequest, initial: true) {
+            guard let request = app.windowRequest else { return }
+            app.windowRequest = nil
+            switch request {
+            case .open: openWindow(id: "workspace")
+            case .close: dismissWindow(id: "workspace")
+            }
+        }
+        .onChange(of: stage) {
+            if stage != .complete { page = .dictation }
+            app.setReady(stage == .complete)
+        }
         .commands {
             CommandGroup(after: .appInfo) {
                 if AppRelease.current.supportsUpdates { updateButton }
             }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { show(.settings) }.keyboardShortcut(",").disabled(stage != .complete)
+            }
+            CommandGroup(replacing: .appTermination) {
+                Button("Close Nimblurt Window") { dismissWindow(id: "workspace") }
+                    .keyboardShortcut("q", modifiers: .command)
+                Button("Quit Nimblurt") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q", modifiers: [.command, .option])
             }
             CommandMenu("Navigate") {
                 ForEach(Array(Page.allCases.enumerated()), id: \.offset) { index, item in
@@ -67,98 +95,52 @@ struct NimblurtApp: App {
         }
 
         MenuBarExtra {
-            if stage != .complete {
-                Button("Continue setup…") { show(.dictation) }
-                if session.practicing && session.isBusy { Button("Cancel practice") { session.cancel() } }
-            } else {
+            if stage == .complete {
                 if highlightedUpdate != nil {
                     updateButton
                     Divider()
                 }
-                Button("Open Nimblurt") { show(.dictation) }
-                if session.isBusy {
-                    if session.isRecording { Button("Finish dictation") { session.finish() } }
-                    Button("Cancel dictation") { session.cancel() }
-                } else {
-                    Button("Start dictation") {
-                        session.startFromMenu()
-                    }
-                }
-                if let entry = session.latest ?? library.history.first {
-                    Button("Insert last transcript") { session.placePrevious() }.disabled(session.isBusy)
-                    Button("Copy last transcript") { TextInsertion.copy(entry.text) }
-                }
-                Divider()
+                DictationMenu(library: app.library, session: app.session, show: show)
                 if AppRelease.current.supportsUpdates && highlightedUpdate == nil { updateButton }
-                Button("Models…") { show(.models) }
-                Button("Settings…") { show(.settings) }
+            } else {
+                Button("Continue setup…", systemImage: "arrow.right.circle") { show(.dictation) }
+                if app.session.practicing && app.session.isBusy {
+                    Button("Cancel practice", systemImage: "xmark.circle") { app.session.cancel() }
+                }
             }
             Divider()
-            Button("Quit Nimblurt") {
-                session.cancel()
-                ollama.stop()
-                NSApp.terminate(nil)
-            }
+            Button("Quit Nimblurt", systemImage: "power") { NSApp.terminate(nil) }
         } label: {
-            if session.isBusy {
-                Image(systemName: session.isRecording ? "record.circle.fill" : "ellipsis.circle")
-                    .accessibilityLabel("Nimblurt, \(session.phase.rawValue)")
-            } else if let version = highlightedUpdate {
-                Image(nsImage: Artwork.updateMark)
-                    .accessibilityLabel("Nimblurt, update available, \(version)")
-            } else {
-                Image(nsImage: Artwork.mark).accessibilityLabel("Nimblurt")
-            }
+            let status = MenuStatus(
+                phase: app.session.phase, shortcutError: app.session.shortcutError != nil,
+                version: highlightedUpdate)
+            Image(nsImage: status.image).accessibilityLabel(status.label)
         }
     }
 
     private var readyForUpdates: Bool {
-        stage == .complete && !session.isBusy && localModels.downloading == nil
+        stage == .complete && !app.session.isBusy && app.localModels.downloading == nil
     }
 
     private var highlightedUpdate: String? {
         guard AppRelease.current.supportsUpdates, readyForUpdates else { return nil }
-        return updates.availableVersion
+        return app.updates.availableVersion
     }
 
     private var updateButton: some View {
-        Button(action: updates.check) {
-            if stage == .complete, let version = updates.availableVersion {
+        Button(action: app.updates.check) {
+            if let version = highlightedUpdate {
                 Label("Review Update to \(version)…", systemImage: "arrow.up.circle.fill")
             } else {
-                Text("Check for Updates…")
+                Label("Check for Updates…", systemImage: "arrow.triangle.2.circlepath")
             }
         }
-        .disabled(!readyForUpdates || !updates.canCheck)
-    }
-
-    private func enterWorkspace() {
-        updates.setInSetup(false)
-        updates.start { [session, localModels] in
-            session.isBusy || localModels.downloading != nil
-        }
-        session.endPractice()
-        if library.settings.insertAutomatically { TextInsertion.accessChanged(TextInsertion.isTrusted) }
-        session.registerShortcut()
-        session.registerPlacement()
-        if !didCheckServer && startLocalServer && ollama.installed {
-            ollama.start()
-            Task { await localModels.refresh(waitForStart: true) }
-        }
-        didCheckServer = true
+        .disabled(!readyForUpdates || !app.updates.canCheck)
     }
 
     private func show(_ destination: Page) {
         page = destination
         openWindow(id: "workspace")
         NSApp.activate(ignoringOtherApps: true)
-    }
-}
-
-private final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        AudioWorkspace.close()
     }
 }

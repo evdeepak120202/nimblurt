@@ -5,38 +5,50 @@ struct DefaultsStep: View {
     @Environment(Library.self) private var library
 
     var body: some View {
-        @Bindable var library = library
-        VStack(alignment: .leading, spacing: 21) {
+        VStack(alignment: .leading, spacing: 16) {
             SetupHeading(
                 title: "Make it yours",
                 detail: library.settings.speech == nil && library.settings.cleanup == nil
                     ? "Apple Speech runs on this Mac. Add Ollama or another provider later in Models."
                     : "Your existing providers stay selected. Practice always uses on-device speech.")
-            VStack(spacing: 0) {
-                row("Language") { LanguageMenu() }
-                    .frame(minHeight: 44)
-                Divider()
-                row("Text cleanup") {
-                    EditorPicker().labelsHidden().frame(maxWidth: 200, alignment: .trailing)
-                }.frame(minHeight: 44)
-                Divider()
-                row("Shortcut") {
-                    Picker("Shortcut", selection: $library.settings.talkKey) {
-                        ForEach(TalkKey.allCases, id: \.self) { key in Text(key.title).tag(key) }
-                    }.labelsHidden().fixedSize()
-                }.frame(minHeight: 44)
-                Picker("Recording mode", selection: $library.settings.toggle) {
-                    Text("Hold to talk").tag(false)
-                    Text("Press to start and stop").tag(true)
-                }.pickerStyle(.segmented).labelsHidden().padding(.top, 3).padding(.bottom, 12)
-                Divider()
-                row("Save transcripts on this Mac") {
-                    Toggle("Save transcripts", isOn: $library.settings.keepHistory)
-                        .toggleStyle(.switch).labelsHidden()
-                }.frame(minHeight: 45)
+            // A Login Items approval request can add a second action row.
+            // Keep navigation reachable even at the minimum window height.
+            ViewThatFits(in: .vertical) {
+                preferences.fixedSize(horizontal: false, vertical: true)
+                ScrollView { preferences }.scrollBounceBehavior(.basedOnSize)
             }
             Button("Try dictation", action: advance)
                 .buttonStyle(ActionStyle()).keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private var preferences: some View {
+        @Bindable var library = library
+        return VStack(spacing: 0) {
+            row("Language") { LanguageMenu() }
+            Divider()
+            row("Text cleanup") {
+                EditorPicker().labelsHidden().frame(maxWidth: 200, alignment: .trailing)
+            }
+            Divider()
+            row("Shortcut") {
+                Picker("Shortcut", selection: $library.settings.talkKey) {
+                    ForEach(TalkKey.allCases, id: \.self) { key in Text(key.title).tag(key) }
+                }.labelsHidden().fixedSize()
+            }
+            Picker("Recording mode", selection: $library.settings.toggle) {
+                Text("Hold to talk").tag(false)
+                Text("Press to start and stop").tag(true)
+            }.pickerStyle(.segmented).labelsHidden().padding(.bottom, 10)
+            Divider()
+            row("Save transcripts on this Mac") {
+                Toggle("Save transcripts", isOn: $library.settings.keepHistory)
+                    .toggleStyle(.switch).labelsHidden()
+            }
+            Divider()
+            LoginItemToggle()
+                .font(.system(size: 14, weight: .medium))
+                .padding(.top, 9)
         }
     }
 
@@ -46,5 +58,6 @@ struct DefaultsStep: View {
             Spacer(minLength: 0)
             control()
         }
+        .frame(minHeight: 40)
     }
 }

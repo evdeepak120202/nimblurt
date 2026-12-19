@@ -8,7 +8,15 @@ final class WelcomeTests: XCTestCase {
     /// Exercise both welcome actions in a fixed-size AppKit test window. This
     /// window stays off screen and the test never asks macOS for any access.
     func testWelcomeActions() async throws {
+        for theme in AppTheme.allCases { try await checkActions(theme: theme) }
+    }
+
+    private func checkActions(theme: AppTheme) async throws {
         _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(theme.rawValue, forKey: AppTheme.storageKey)
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let library = Library(files: LocalFiles(directory: folder))
@@ -16,7 +24,9 @@ final class WelcomeTests: XCTestCase {
         for (x, expected) in [(160.0, SetupStage.microphone), (300.0, .complete)] {
             var stage = SetupStage.welcome
             let selection = Binding(get: { stage }, set: { stage = $0 })
-            let view = SetupView(stage: selection).environment(library).environment(session)
+            let view = ThemedRoot { SetupView(stage: selection) }
+                .environment(library).environment(session)
+                .environment(LoginItem(service: PreviewLoginService())).defaultAppStorage(defaults)
             let host = NSHostingView(rootView: view)
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 1000, height: 680),

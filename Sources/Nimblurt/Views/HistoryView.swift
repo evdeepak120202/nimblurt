@@ -4,12 +4,14 @@ import UniformTypeIdentifiers
 struct SearchField: View {
     @Binding var query: String
     var prompt = "Search"
+    @Environment(\.appTheme) private var theme
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack {
+        let field = HStack {
             Button("Find", systemImage: "magnifyingglass") { focused = true }
-                .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Color.muted)
+                .labelStyle(.iconOnly).buttonStyle(.plain)
+                .foregroundStyle(theme == .glass ? Color.secondary : Color.muted)
                 .keyboardShortcut("f")
             TextField(prompt, text: $query).textFieldStyle(.plain).focused($focused)
                 .onExitCommand {
@@ -20,7 +22,18 @@ struct SearchField: View {
                 Button("Clear search", systemImage: "xmark.circle.fill") { query = "" }
                     .labelStyle(.iconOnly).buttonStyle(.plain)
             }
-        }.padding(11).framedGroup()
+        }.padding(11)
+        if theme == .glass {
+            field.appGlass(cornerRadius: 19)
+                .overlay {
+                    if focused {
+                        Capsule().strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
+                            .allowsHitTesting(false)
+                    }
+                }
+        } else {
+            field.framedGroup()
+        }
     }
 }
 

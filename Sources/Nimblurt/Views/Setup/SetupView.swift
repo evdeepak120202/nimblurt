@@ -4,6 +4,9 @@ struct SetupView: View {
     @Binding var stage: SetupStage
     @Environment(DictationSession.self) private var session
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.appTheme) private var theme
+    @State private var showingAppearance = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -18,19 +21,81 @@ struct SetupView: View {
                     .padding(.leading, max(60, proxy.size.width * 0.09))
                     .transition(.opacity)
                 } else {
+                    if stage == .preferences {
+                        appearanceChoices
+                            .frame(
+                                width: proxy.size.width - panelWidth, height: proxy.size.height,
+                                alignment: .bottom
+                            )
+                            .offset(x: panelWidth)
+                            .transition(.opacity)
+                    }
                     steps
                         .padding(.horizontal, max(40, panelWidth * 0.1))
                         .padding(.top, 54).padding(.bottom, 40)
                         .frame(width: panelWidth, height: proxy.size.height)
-                        .background(Color.paper)
+                        .background {
+                            if theme == .glass {
+                                RoundedRectangle(cornerRadius: 24).fill(
+                                    Color.paper.opacity(reduceTransparency ? 1 : 0.78)
+                                )
+                                .appGlass(cornerRadius: 24)
+                                .padding(12)
+                            } else {
+                                Color.paper
+                            }
+                        }
                         .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if welcome {
+                    appearanceButton.padding(.top, 32).padding(.trailing, 32)
                 }
             }
         }
         .frame(minWidth: 880, minHeight: 610)
         .background(Color(rgb: 0x0D2035))
         .ignoresSafeArea(.container, edges: .top)
-        .tint(.accentInk)
+        .tint(theme.accent)
+    }
+
+    private var appearanceButton: some View {
+        Button {
+            showingAppearance.toggle()
+        } label: {
+            Label("Appearance", systemImage: "swatchpalette")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14).frame(height: 32)
+                .background(Color(rgb: 0x0D2035).opacity(0.78), in: Capsule())
+                .appGlass(cornerRadius: 16)
+                .overlay(Capsule().strokeBorder(.white.opacity(0.28)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showingAppearance, arrowEdge: .bottom) {
+            AppearancePicker(placement: .welcome).frame(width: 320).padding(20)
+        }
+    }
+
+    private var appearanceChoices: some View {
+        AppearancePicker(placement: .setup)
+            .frame(maxWidth: 344)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 30)
+            .padding(.top, 70)
+            .frame(maxWidth: .infinity)
+            .background {
+                let shade = Color(rgb: 0x071723)
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: shade.opacity(0.78), location: 0.26),
+                        .init(color: shade, location: 1),
+                    ], startPoint: .top, endPoint: .bottom
+                )
+            }
     }
 
     private var steps: some View {
@@ -59,7 +124,7 @@ struct SetupView: View {
             Button("Back", systemImage: "chevron.left") { navigate(stage.previous) }
                 .buttonStyle(.plain).foregroundStyle(Color.muted)
                 .keyboardShortcut("[", modifiers: .command).disabled(session.isBusy)
-        }.foregroundStyle(Color.headline)
+        }.foregroundStyle(theme == .glass ? Color.primary : .headline)
     }
 
     private var stepProgress: some View {
@@ -67,7 +132,7 @@ struct SetupView: View {
         let index = steps.firstIndex(of: stage) ?? 0
         return HStack(spacing: 6) {
             ForEach(steps.indices, id: \.self) { position in
-                Capsule().fill(position <= index ? Color.accentInk : Color.stroke)
+                Capsule().fill(position <= index ? theme.accent : Color.stroke)
                     .frame(height: 4)
             }
         }.accessibilityElement(children: .ignore)

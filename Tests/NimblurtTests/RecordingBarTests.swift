@@ -19,6 +19,10 @@ final class RecordingBarTests: XCTestCase {
     }
 
     func testFinishDoesNotTurnIntoCancelDuringTranscription() async throws {
+        for theme in AppTheme.allCases { try await checkActions(theme: theme) }
+    }
+
+    private func checkActions(theme: AppTheme) async throws {
         _ = NSApplication.shared
         let frame = NSRect(origin: .zero, size: RecorderLayout.size)
         let window = NSPanel(
@@ -28,10 +32,12 @@ final class RecordingBarTests: XCTestCase {
         window.alphaValue = 0
         var finished = 0
         var cancelled = 0
-        func bar(_ phase: DictationSession.Phase) -> RecordingBar {
+        func bar(_ phase: DictationSession.Phase) -> some View {
             RecordingBar(
                 phase: phase, startedAt: Date(), target: .app("Notes"), handsFree: false,
-                levels: MicrophoneLevels(), finish: { finished += 1 }, cancel: { cancelled += 1 })
+                levels: MicrophoneLevels(), finish: { finished += 1 }, cancel: { cancelled += 1 }
+            )
+            .environment(\.appTheme, theme)
         }
         let host = NSHostingView(rootView: bar(.recording))
         window.contentView = host
@@ -98,11 +104,19 @@ final class RecordingBarTests: XCTestCase {
     }
 
     private func check(_ view: some View, name: String) throws {
+        try render(view, name: name, appearance: .darkAqua)
+        let glass = view.environment(\.appTheme, .glass)
+        try render(glass, name: "Glass-" + name, appearance: .aqua)
+        try render(glass, name: "Glass-" + name + "-dark", appearance: .darkAqua)
+    }
+
+    private func render(_ view: some View, name: String, appearance: NSAppearance.Name) throws {
         let host = NSHostingView(rootView: view)
         let frame = NSRect(origin: .zero, size: RecorderLayout.size)
         let window = NSPanel(
             contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
             defer: false)
+        window.appearance = NSAppearance(named: appearance)
         window.contentView = host
         defer { window.contentView = nil }
         host.frame = frame

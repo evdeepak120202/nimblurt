@@ -21,6 +21,7 @@ struct RecordingBar: View {
     let levels: MicrophoneLevels
     let finish: () -> Void
     let cancel: () -> Void
+    @Environment(\.recorderPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -29,15 +30,15 @@ struct RecordingBar: View {
                 if phase == .recording {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 7) {
-                            Circle().fill(RecorderPalette.coral).frame(width: 8, height: 8)
-                                .overlay(Circle().stroke(RecorderPalette.coral.opacity(0.19), lineWidth: 3))
+                            Circle().fill(palette.recording).frame(width: 8, height: 8)
+                                .overlay(Circle().stroke(palette.recording.opacity(0.19), lineWidth: 3))
                                 .accessibilityHidden(true)
                             Text(startedAt, style: .timer)
                                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                                 .monospacedDigit().lineLimit(1).fixedSize()
                             if handsFree {
                                 Image(systemName: "lock.fill").font(.system(size: 10))
-                                    .foregroundStyle(RecorderPalette.secondary)
+                                    .foregroundStyle(palette.secondary)
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -45,7 +46,7 @@ struct RecordingBar: View {
                         targetLabel
                     }
                     .frame(width: 94, alignment: .leading)
-                    LevelMeter(levels: levels).frame(height: 37)
+                    LevelMeter(levels: levels, tint: palette.accent).frame(height: 37)
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(phase.rawValue).font(.system(size: 14, weight: .semibold))
@@ -77,7 +78,7 @@ struct RecordingBar: View {
                 .frame(width: 11)
             Text(target.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
         }
-        .foregroundStyle(RecorderPalette.secondary)
+        .foregroundStyle(palette.secondary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Destination, \(target.title)")
         .help(target.title)
@@ -85,19 +86,20 @@ struct RecordingBar: View {
 }
 
 private struct ProcessingMark: View {
+    @Environment(\.recorderPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var running = false
 
     var body: some View {
         ZStack {
-            Circle().stroke(RecorderPalette.mint.opacity(0.2), lineWidth: 2)
+            Circle().stroke(palette.accent.opacity(0.2), lineWidth: 2)
             Circle().trim(from: 0, to: 0.32)
-                .stroke(RecorderPalette.mint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .stroke(palette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 .rotationEffect(.degrees(running && !reduceMotion ? 360 : 0))
                 .animation(
                     reduceMotion ? nil : .linear(duration: 1.1).repeatForever(autoreverses: false),
                     value: running)
-            Image(nsImage: Artwork.mark).foregroundStyle(RecorderPalette.mint)
+            Image(nsImage: Artwork.mark).foregroundStyle(palette.accent)
         }
         .frame(width: 34, height: 34)
         .accessibilityHidden(true)

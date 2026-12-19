@@ -6,17 +6,21 @@ Open `Package.swift` in Xcode or build from the project root. Run `make check` b
 
 | Directory under `Sources/Nimblurt` | Responsibilities |
 | --- | --- |
-| `App` | Setup progress, window, menu bar, commands application lifecycle and update policy |
+| `App` | Application lifecycle, setup progress, window, menu bar, commands and update policy |
 | `Dictation` | Session state, speech and editing routes, formatting and expansion |
 | `Speech` | Capture, file import, PCM conversion and on-device recognition |
-| `MacIntegration` | Shortcut gestures, floating panel, guarded insertion and managed Ollama |
+| `MacIntegration` | Login item, shortcut gestures, floating panel, guarded insertion and managed Ollama |
 | `Library` | Provider selection, phrases, history and persistence |
 | `Providers` | Service protocols, HTTP transport, downloads and Keychain credentials |
 | `Views` | SwiftUI workspace, controls and preference editors |
 
 ## Lifecycle
 
-The first window is selected by `SetupStage`. Only explicit button actions can request access in the permissions steps. Store the step, query macOS for the actual grant, and avoid using a saved completion flag as proof of permission. The workspace owns global shortcut registration. The practice step borrows the talk shortcut while active and clears its in-memory result on exit.
+The first window is selected by `SetupStage`. Only explicit button actions can request access in the permissions steps. Store the step, query macOS for the actual grant, and avoid using a saved completion flag as proof of permission. After setup, `AppDelegate` starts services and registers global shortcuts even when no window is open. Closing the window with ⌘Q leaves them running. Termination through ⌥⌘Q, the Quit menu item or an update releases the shortcuts and stops managed services. The practice step borrows the talk shortcut while active and clears its in-memory result on exit.
+
+`LoginItem` reads the current `SMAppService.mainApp` status. Registration changes only on an explicit user action. Refresh after returning from System Settings. A login launch keeps the workspace closed. On macOS 14, the app dismisses the automatically created window. A manual launch or reopen brings back the workspace or the current setup step.
+
+`ThemedRoot` shares the appearance preference across the main window and floating recorder. Preview both themes with isolated defaults and a stand-in login service. Check approval and failure states without changing the developer’s login items.
 
 A recording snapshots the current configuration. A switch of model during a recording applies to the next one. If text cleanup fails, the original transcription with local replacements remains available. A failed speech request never retries on a different provider.
 
@@ -24,7 +28,7 @@ Parse commands before editing. Only the recognizer’s transcript can request a 
 
 ## Update reminders
 
-The workspace starts Sparkle once after setup. Sparkle selects releases, checks the signed feed, enforces skip decisions and schedules checks. A routine background offer gets a temporary dismissal so the next check can discover a newer or withdrawn release even if the user never opens the menu. The menu and sidebar share the resulting reminder. Review runs a user-initiated Sparkle check to revalidate the offer. Critical releases and user-initiated checks use Sparkle’s standard dialog.
+The app delegate starts Sparkle once after setup. Sparkle selects releases, checks the signed feed, enforces skip decisions and schedules checks. A routine background offer gets a temporary dismissal so the next check can discover a newer or withdrawn release even if the user never opens the menu. The menu and sidebar share the resulting reminder. Review runs a user-initiated Sparkle check to revalidate the offer. Critical releases and user-initiated checks use Sparkle’s standard dialog.
 
 The app stores the build, version and channel of a pending offer, the last successful check and reminder preferences. A fresh launch revalidates a saved offer before displaying it. Only an explicit opt-in requests Notification Center access. Signing failures never expire.
 
@@ -46,7 +50,7 @@ mkdir -p .build/previews
 NIMBLURT_PREVIEWS="$PWD/.build/previews" swift test --filter WorkspaceTests
 ```
 
-For a manual release check, try Skip and replay setup. Check that the first window never asks for a permission. Deny and retry each permission explicitly. Practice and check that the clipboard and history stay unchanged. Then record in the window, insert into a scratch document using both shortcut modes and cancel a recording. Change fields during cleanup to check that insertion stops. Check microphone denial, a disconnected server and an unavailable language. Review the light and dark workspace renders before updating documentation images.
+For a manual release check, try Skip and replay setup. Check that the first window never asks for a permission. Deny and retry each permission explicitly. Practice and check that the clipboard and history stay unchanged. Then record in the window, insert into a scratch document using both shortcut modes and cancel a recording. Change fields during cleanup to check that insertion stops. Check microphone denial, a disconnected server and an unavailable language. Close the window mid-recording, finish in the floating bar, reopen and check the shortcut. In a disposable macOS account, enable Open at login, sign out and back in, then confirm that dictation works before opening the workspace. Disable it and repeat. Review the light and dark renders of each theme before updating documentation images.
 
 ## Packaging
 

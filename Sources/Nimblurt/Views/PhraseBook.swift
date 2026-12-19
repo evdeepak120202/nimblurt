@@ -156,12 +156,16 @@ struct PhraseBook: View {
 
 private struct PhrasePreview: View {
     let phrase: Phrase
+    @Environment(\.appTheme) private var theme
+
     var body: some View {
         HStack(spacing: 14) {
             column("You say", value: phrase.spoken)
             Image(systemName: "arrow.right").foregroundStyle(Color.muted)
             column(phrase.kind == .word ? "Spelling" : "Inserted text", value: phrase.replacement)
-        }.padding(15).background(Color.rail, in: .rect(cornerRadius: 11))
+        }.padding(15).background(
+            theme == .glass ? Color(nsColor: .controlBackgroundColor) : Color.rail,
+            in: .rect(cornerRadius: 11))
     }
 
     private func column(_ label: String, value: String) -> some View {
@@ -236,7 +240,7 @@ private struct PhraseEditor: View {
                 Button("Save") { save(item) }.keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent).disabled(!valid).help("Save with ⌘Return")
             }.padding(.top, 6)
-        }.padding(24).frame(width: 470).background(Color.paper)
+        }.padding(24).frame(width: 470).appSheetBackground()
             .onAppear { focus = .spoken }
     }
 

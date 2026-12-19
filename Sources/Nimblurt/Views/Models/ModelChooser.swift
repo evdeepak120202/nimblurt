@@ -7,6 +7,7 @@ struct ModelChooser: View {
     @Environment(LocalModels.self) private var local
     @Environment(OllamaService.self) private var runtime
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -47,7 +48,7 @@ struct ModelChooser: View {
                 Button("Local models…") { navigate(.local) }
                 Button("Connections…") { navigate(.connections) }
             }
-        }.padding(24).frame(width: 510, height: 402).background(Color.paper)
+        }.padding(24).frame(width: 510, height: 402).appSheetBackground()
             .task { await local.refresh(waitForStart: runtime.running) }
     }
 
@@ -83,7 +84,8 @@ struct ModelChooser: View {
     private func option(_ name: String, _ detail: String, selected: Bool, action: @escaping () -> Void)
         -> some View
     {
-        Button {
+        let highlight = theme == .glass ? Color.accentColor.opacity(0.15) : Color.selectedRow
+        return Button {
             action()
             dismiss()
         } label: {
@@ -98,7 +100,7 @@ struct ModelChooser: View {
                     }
                 }
                 Spacer()
-            }.padding(14).background(selected ? Color.selectedRow : .clear, in: .rect(cornerRadius: 10))
+            }.padding(14).background(selected ? highlight : .clear, in: .rect(cornerRadius: 10))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }

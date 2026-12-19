@@ -85,8 +85,10 @@ struct TypingStep: View {
                     Label("Turn on Nimblurt, then return here.", systemImage: "3.circle")
                 }.fixedSize(horizontal: false, vertical: true)
                 if requested {
-                    Text("Waiting for access. If the switch is already on, quit and reopen Nimblurt.")
-                        .foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        "If the switch is already on, choose Quit Nimblurt from the menu bar, then reopen the app."
+                    )
+                    .foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             HStack(spacing: 18) {

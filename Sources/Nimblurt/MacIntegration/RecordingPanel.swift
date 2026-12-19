@@ -92,7 +92,7 @@ final class RecordingPanel {
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             ? .none : .utilityWindow
         window.ignoresMouseEvents = passive
-        window.contentView = OverlayHost(rootView: content)
+        window.contentView = OverlayHost(rootView: ThemedRoot { content })
         if !window.isVisible { window.orderFrontRegardless() }
     }
 }
